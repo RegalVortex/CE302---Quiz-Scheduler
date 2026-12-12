@@ -34,7 +34,7 @@ public class PartialSchedule {
         Position p = new Position(last.day().getDayIndex(), last.slot().getIndex());
         for (String studentId : last.course().getStudentIds()) {
             List<Position> list = positionsByStudent.get(studentId);
-            list.remove(0);
+            list.remove(list.size() - 1);
             if (list.isEmpty()) {
                 positionsByStudent.remove(studentId);
             }
