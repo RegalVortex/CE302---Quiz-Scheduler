@@ -25,6 +25,37 @@ public class PartialSchedule {
         }
         coursesByPosition.computeIfAbsent(p, k->new ArrayList<>()).add(course);
     }
+
+    public Course removeLast() {
+        if (placements.isEmpty()) {
+            throw new IllegalStateException("Nothing to remove");
+        }
+        Placement last = placements.pop();
+        Position p = new Position(last.day().getDayIndex(), last.slot().getIndex());
+        for (String studentId : last.course().getStudentIds()) {
+            List<Position> list = positionsByStudent.get(studentId);
+            list.remove(0);
+            if (list.isEmpty()) {
+                positionsByStudent.remove(studentId);
+            }
+        }
+        List<Course> inSlot = coursesByPosition.get(p);
+        inSlot.remove(inSlot.size() - 1);
+        if (inSlot.isEmpty()) {
+            coursesByPosition.remove(p);
+        }
+        return last.course();
+    }
+
+    public List<Position> slotsOf(String studentId) {
+        return Collections.unmodifiableList(positionsByStudent.getOrDefault(studentId, List.of()));
+    }
+
+    public List<Course> examsIn(ExamDay day, TimeSlot slot) {
+        Position p = new Position(day.getDayIndex(), slot.getIndex());
+        return Collections.unmodifiableList(coursesByPosition.getOrDefault(p, List.of()));
+    }
+
     public int size() {
         return placements.size();
     }
