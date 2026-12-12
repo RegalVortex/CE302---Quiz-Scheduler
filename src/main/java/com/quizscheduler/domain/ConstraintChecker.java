@@ -17,7 +17,7 @@ public class ConstraintChecker {
                     examsThatDay++;
                 }
             }
-            if (examsThatDay > 2) {
+            if (examsThatDay >= 2) {
                 return false;                                       // FR 9
             }
         }
