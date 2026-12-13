@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.HashSet;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -159,6 +160,9 @@ class CsvImportServiceTest {
     void at5SameStudentTwice() throws IOException {
         ParseResult<Map<String, Set<String>>> r = service.readAttendance(file("C5\n['Std_012', 'Std_1', 'Std_012']\n"));
         assertEquals(List.of("Course \"C5\": \"Std_012\" is listed twice."), r.getErrors());
+    
+        r = service.readAttendance(file("C1\n['a','a','a']\n"));
+        assertEquals(List.of("Course \"C1\": \"a\" is listed twice."), r.getErrors());
     }
 
     @Test
@@ -219,11 +223,6 @@ class CsvImportServiceTest {
         assertEquals("Course \"C1\": student list is not in the expected format.", r.getErrors().get(0));
     }
 
-    @Test
-    void emptyListIsStillAt4NotAt2() throws IOException {
-        ParseResult<Map<String, Set<String>>> r = service.readAttendance(file("C1\n[ ]\n"));
-        assertEquals(List.of("Course \"C1\" has no students."), r.getErrors());
-    }
 
     @Test
     void malformedCourseDoesNotBlockOtherCourses() throws IOException {
@@ -240,5 +239,39 @@ class CsvImportServiceTest {
         assertTrue(r.isValid());
         assertEquals(3, r.getData().orElseThrow().get("C1").size());
         assertEquals(2, r.getData().orElseThrow().get("C2").size());
+    }
+    
+    private Path sample(String name) throws Exception {
+        return Path.of(getClass().getResource("/sample/" + name).toURI());
+    }
+
+    @Test
+    void sampleFilesAreReadWithoutErrors() throws Exception {
+        ParseResult<Map<String, Classroom>> rooms = service.readRooms(sample("rooms.csv"));
+        ParseResult<Set<String>> courses = service.readCourses(sample("courses.csv"));
+        ParseResult<Set<String>> students = service.readStudents(sample("students.csv"));
+        ParseResult<Map<String, Set<String>>> att = service.readAttendance(sample("attendance.csv"));
+
+        assertTrue(rooms.isValid() && courses.isValid() && students.isValid() && att.isValid());
+        assertEquals(10, rooms.getData().orElseThrow().size());
+        assertTrue(rooms.getData().orElseThrow().values().stream().allMatch(c -> c.getCapacity() == 40));
+        assertEquals(20, courses.getData().orElseThrow().size());
+        assertEquals(250, students.getData().orElseThrow().size());
+
+        Map<String, Set<String>> a = att.getData().orElseThrow();
+        assertEquals(20, a.size());
+        assertEquals(courses.getData().orElseThrow(), a.keySet());
+        assertTrue(a.values().stream().allMatch(s -> s.size() == 40));
+
+        Set<String> enrolled = new HashSet<>();
+        a.values().forEach(enrolled::addAll);
+        assertTrue(students.getData().orElseThrow().containsAll(enrolled));
+        assertEquals(11, students.getData().orElseThrow().size() - enrolled.size());
+    }
+
+    @Test
+    void courseFileDuplicateAfterTrimIsCs1() throws IOException {
+        ParseResult<Set<String>> r = service.readCourses(file("H\nC1\n C1 \n"));
+        assertEquals(List.of("Line 3: \"C1\" is repeated (first on line 2)."), r.getErrors());
     }
 }

@@ -138,8 +138,9 @@ public class CsvImportService {
             }
         }
         Set<String> students = new LinkedHashSet<>();
+        Set<String> reported = new LinkedHashSet<>();
         for (String id : ids) {
-            if (!students.add(id)) {
+            if (!students.add(id) && reported.add(id)) {
                 errors.add(prefix + "\"" + id + "\" is listed twice.");
             }
         }
