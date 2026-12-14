@@ -1,4 +1,4 @@
-package com.quizscheduler.domain;
+package com.quizscheduler.app;
 
 import com.quizscheduler.domain.*;
 import org.junit.jupiter.api.Test;
