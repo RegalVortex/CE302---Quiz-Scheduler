@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Generating a schedule</title>
+<link rel="stylesheet" href="help.css">
+</head>
+<body>
+<h1>Generating a schedule</h1>
+<p>Press <b>Generate</b> on the Exam Period tab, choose <b>Schedule &rarr; Generate Schedule</b>, or press
+<b>Ctrl+G</b>. Generate is enabled when the classroom file and the attendance lists are imported without
+errors, the files are consistent and the exam period is valid. When it is disabled, its tooltip tells you why.</p>
+
+<h2>Rules of every schedule</h2>
+<ul>
+<li>Every course has exactly one exam, in one time slot and in one or more classrooms.</li>
+<li>A student never has two exams in the same time slot.</li>
+<li>A student never has exams in two consecutive time slots of the same day. The last slot of a day and
+the first slot of the next day are not consecutive.</li>
+<li>A student has at most two exams on one day.</li>
+<li>A classroom holds at most one exam in a time slot and never more students than its capacity.</li>
+<li>A course that does not fit into one classroom is split over several classrooms, and every student
+gets exactly one classroom.</li>
+</ul>
+
+<h2>While the schedule is generated</h2>
+<p>The search runs in the background, so the window does not freeze. The controls that change the data or
+the exam period are locked until it ends. The search stops after about ten seconds at the latest.</p>
+
+<h2>Possible results</h2>
+<table>
+<tr><th>Result</th><th>What it means</th></tr>
+<tr><td>Schedule generated</td><td>A complete schedule was found. Open the Results tab.</td></tr>
+<tr><td>No valid schedule found</td><td>No schedule exists for this exam period. The application then looks for
+a number of days that works and shows it. Press <b>Use suggested days</b> to copy it into Days, then press Generate.</td></tr>
+<tr><td>Search stopped</td><td>The time limit was reached first. This does not mean that no schedule exists.
+Try a longer exam period.</td></tr>
+</table>
+<div class="note">A failed run never removes a schedule you already have. If an earlier schedule exists, it stays
+available on the Results tab.</div>
+
+<p class="next">Next: <a href="results.html">Reading the results</a></p>
+</body>
+</html>

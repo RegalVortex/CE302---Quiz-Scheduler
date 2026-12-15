@@ -3,7 +3,6 @@ package com.quizscheduler.ui;
 
 import com.quizscheduler.app.ApplicationController;
 import javafx.fxml.FXML;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
@@ -12,7 +11,6 @@ import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
-import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.application.Platform;
@@ -25,6 +23,8 @@ public class MainController {
     private ApplicationController applicationController;
 
     private Label statusLabel;
+
+    private HelpWindow helpWindow;
 
     @FXML
     private void initialize() {
@@ -98,19 +98,10 @@ public class MainController {
         MenuItem userGuideItem = new MenuItem("User Guide");
 
         userGuideItem.setAccelerator(
-                new KeyCodeCombination(
-                        KeyCode.F1,
-                        KeyCombination.CONTROL_DOWN
-                )
-        );
-
-        // F1 shortcut is handled separately below.
-        userGuideItem.setAccelerator(
                 new KeyCodeCombination(KeyCode.F1)
         );
 
-        userGuideItem.setOnAction(event ->
-                setStatus("Help window will be connected later."));
+        userGuideItem.setOnAction(event -> openHelp());
 
         MenuItem aboutItem = new MenuItem("About");
 
@@ -177,17 +168,14 @@ public class MainController {
         }
     }
 
+    private void openHelp() {
+        if (helpWindow == null) {
+            helpWindow = new HelpWindow(root.getScene().getWindow());
+        }
+        helpWindow.show();
+    }
+
     private void showAboutDialog() {
-
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-
-        alert.setTitle("About");
-        alert.setHeaderText("University Exam Scheduling System");
-        alert.setContentText(
-                "University Exam Scheduling System\n" +
-                "Version 1.0"
-        );
-
-        alert.showAndWait();
+        new AboutDialog(root.getScene().getWindow()).showAndWait();
     }
 }
