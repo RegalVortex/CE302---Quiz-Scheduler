@@ -9,11 +9,11 @@ import javafx.scene.web.WebView;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 
-import java.nio.file.Path;
+import java.net.URL;
 
 public class HelpWindow {
 
-    private static final String HELP_FOLDER = "src/main/resources/help";
+    static final String HELP_FOLDER = "/help/";
 
     private final Stage stage;
     private final ListView<HelpTopic> topicList;
@@ -32,9 +32,12 @@ public class HelpWindow {
         topicList.getSelectionModel().selectedItemProperty().addListener(
                 (observable, oldTopic, newTopic) -> {
                     if (newTopic != null) {
-                        engine.load(urlOf(newTopic));
+                        load(newTopic);
                     }
                 });
+
+        engine.locationProperty().addListener(
+                (observable, oldLocation, newLocation) -> selectTopicOf(newLocation));
 
         SplitPane splitPane = new SplitPane(topicList, webView);
         splitPane.setDividerPositions(0.25);
@@ -56,7 +59,32 @@ public class HelpWindow {
         stage.toFront();
     }
 
-    private String urlOf(HelpTopic topic) {
-        return Path.of(HELP_FOLDER, topic.fileName()).toUri().toString();
+    static URL urlOf(HelpTopic topic) {
+        return HelpWindow.class.getResource(HELP_FOLDER + topic.fileName());
+    }
+
+    private void load(HelpTopic topic) {
+        URL url = urlOf(topic);
+        if (url == null) {
+            engine.loadContent("<html><body><h1>" + topic.title() + "</h1>"
+                    + "<p>This help page could not be found.</p></body></html>");
+            return;
+        }
+        String location = url.toExternalForm();
+        if (!location.equals(engine.getLocation())) {
+            engine.load(location);
+        }
+    }
+
+    private void selectTopicOf(String location) {
+        if (location == null) {
+            return;
+        }
+        for (HelpTopic topic : HelpTopic.ALL) {
+            if (location.endsWith("/" + topic.fileName())) {
+                topicList.getSelectionModel().select(topic);
+                return;
+            }
+        }
     }
 }
