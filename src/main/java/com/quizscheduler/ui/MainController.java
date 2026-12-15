@@ -1,5 +1,181 @@
+
 package com.quizscheduler.ui;
+
+import com.quizscheduler.app.ApplicationController;
+import javafx.fxml.FXML;
+import javafx.scene.control.Label;
+import javafx.scene.control.Menu;
+import javafx.scene.control.MenuBar;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.application.Platform;
 
 public class MainController {
 
+    @FXML
+    private BorderPane root;
+
+    private ApplicationController applicationController;
+
+    private Label statusLabel;
+
+    private HelpWindow helpWindow;
+
+    @FXML
+    private void initialize() {
+        createMenuBar();
+        createTabs();
+        createStatusBar();
+    }
+
+    public void setApplicationController(
+            ApplicationController applicationController) {
+        this.applicationController = applicationController;
+    }
+
+    private void createMenuBar() {
+
+        MenuBar menuBar = new MenuBar();
+
+        // File menu
+        Menu fileMenu = new Menu("File");
+
+        MenuItem importClassroom =
+                new MenuItem("Import Classroom File...");
+
+        MenuItem importAttendance =
+                new MenuItem("Import Attendance Lists...");
+
+        MenuItem importCourse =
+                new MenuItem("Import Course File...");
+
+        MenuItem importStudent =
+                new MenuItem("Import Student File...");
+
+        MenuItem exitItem = new MenuItem("Exit");
+        exitItem.setOnAction(event -> Platform.exit());
+
+        importClassroom.setOnAction(event ->
+                setStatus("Classroom import is not connected yet."));
+
+        importAttendance.setOnAction(event ->
+                setStatus("Attendance import is not connected yet."));
+
+        importCourse.setOnAction(event ->
+                setStatus("Course import is not connected yet."));
+
+        importStudent.setOnAction(event ->
+                setStatus("Student import is not connected yet."));
+
+        fileMenu.getItems().addAll(
+                importClassroom,
+                importAttendance,
+                importCourse,
+                importStudent,
+                new MenuItem("-"),
+                exitItem
+        );
+
+        // Schedule menu
+        Menu scheduleMenu = new Menu("Schedule");
+
+        MenuItem generateItem =
+                new MenuItem("Generate Schedule");
+
+        generateItem.setOnAction(event ->
+                setStatus("Schedule generation is not connected yet."));
+
+        scheduleMenu.getItems().add(generateItem);
+
+        // Help menu
+        Menu helpMenu = new Menu("Help");
+
+        MenuItem userGuideItem = new MenuItem("User Guide");
+
+        userGuideItem.setAccelerator(
+                new KeyCodeCombination(KeyCode.F1)
+        );
+
+        userGuideItem.setOnAction(event -> openHelp());
+
+        MenuItem aboutItem = new MenuItem("About");
+
+        aboutItem.setOnAction(event -> showAboutDialog());
+
+        helpMenu.getItems().addAll(userGuideItem, aboutItem);
+
+        menuBar.getMenus().addAll(
+                fileMenu,
+                scheduleMenu,
+                helpMenu
+        );
+
+        root.setTop(menuBar);
+    }
+
+    private void createTabs() {
+
+        TabPane tabPane = new TabPane();
+
+        Tab dataTab = new Tab("Data");
+        dataTab.setClosable(false);
+        dataTab.setContent(
+                new Label("Input files will be managed here.")
+        );
+
+        Tab examPeriodTab = new Tab("Exam Period");
+        examPeriodTab.setClosable(false);
+        examPeriodTab.setContent(
+                new Label("Exam period settings will be managed here.")
+        );
+
+        Tab resultsTab = new Tab("Results");
+        resultsTab.setClosable(false);
+        resultsTab.setContent(
+                new Label("Generated schedules will be displayed here.")
+        );
+
+        tabPane.getTabs().addAll(
+                dataTab,
+                examPeriodTab,
+                resultsTab
+        );
+
+        root.setCenter(tabPane);
+    }
+
+    private void createStatusBar() {
+
+        statusLabel = new Label("Ready");
+
+        HBox statusBar = new HBox(statusLabel);
+        statusBar.setStyle(
+                "-fx-padding: 8px;" +
+                "-fx-border-color: lightgray transparent transparent transparent;"
+        );
+
+        root.setBottom(statusBar);
+    }
+
+    public void setStatus(String message) {
+        if (statusLabel != null) {
+            statusLabel.setText(message);
+        }
+    }
+
+    private void openHelp() {
+        if (helpWindow == null) {
+            helpWindow = new HelpWindow(root.getScene().getWindow());
+        }
+        helpWindow.show();
+    }
+
+    private void showAboutDialog() {
+        new AboutDialog(root.getScene().getWindow()).showAndWait();
+    }
 }

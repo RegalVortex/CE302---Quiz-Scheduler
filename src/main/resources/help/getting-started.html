@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Getting started</title>
+<link rel="stylesheet" href="help.css">
+</head>
+<body>
+<h1>Getting started</h1>
+<p>The University Exam Scheduling System prepares an exam schedule for the Student Affairs office.
+It reads the classroom list and the attendance lists, asks for the length of the exam period and
+places every course in one day, one time slot and one or more classrooms.</p>
+
+<h2>The main window</h2>
+<p>The window has three tabs. They follow the order of the work:</p>
+<table>
+<tr><th>Tab</th><th>What you do there</th></tr>
+<tr><td>Data</td><td>Import the input files and check that they are consistent.</td></tr>
+<tr><td>Exam Period</td><td>Enter the number of days and time slots, optionally give dates and start times, and generate the schedule.</td></tr>
+<tr><td>Results</td><td>Look at the schedule by student, course, classroom or day.</td></tr>
+</table>
+<p>The status bar at the bottom of the window shows the current state, for example
+<i>Ready</i>, <i>Generating...</i> or <i>Schedule generated</i>.</p>
+
+<h2>Five steps to a schedule</h2>
+<ol>
+<li>On the <b>Data</b> tab, import the classroom file and the attendance lists. They are required.</li>
+<li>Optionally import the course file and the student file. They are used only to check the other files.</li>
+<li>On the <b>Exam Period</b> tab, enter the number of days and the number of time slots per day.</li>
+<li>Press <b>Generate</b>.</li>
+<li>Open the <b>Results</b> tab to see the schedule.</li>
+</ol>
+
+<h2>Your work is saved</h2>
+<p>The application saves the imported data, the exam period and the current schedule after every change.
+When you open it again, everything is restored. No internet connection or database is needed.</p>
+
+<div class="note">Press <b>F1</b> at any time to open this help. The help window can stay open while you work.</div>
+
+<p class="next">Next: <a href="importing-files.html">Importing files</a></p>
+</body>
+</html>

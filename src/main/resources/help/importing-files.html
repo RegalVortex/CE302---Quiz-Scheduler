@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Importing files</title>
+<link rel="stylesheet" href="help.css">
+</head>
+<body>
+<h1>Importing files</h1>
+<p>The application works with four input files. Two of them are required for scheduling; the other two
+are optional and are used only to check the required files.</p>
+<table>
+<tr><th>File</th><th></th><th>Used for</th></tr>
+<tr><td>Classroom file</td><td>required</td><td>Classrooms and their seating capacities.</td></tr>
+<tr><td>Attendance lists</td><td>required</td><td>The courses and the students registered for each course.</td></tr>
+<tr><td>Course file</td><td>optional</td><td>Checking that the attendance lists contain the expected courses.</td></tr>
+<tr><td>Student file</td><td>optional</td><td>Checking that every student in the attendance lists is known.</td></tr>
+</table>
+
+<h2>How to import a file</h2>
+<ol>
+<li>Open the <b>Data</b> tab, or use the <b>File</b> menu.</li>
+<li>Press <b>Import</b> in the row of the file and choose a <code>.csv</code> file.</li>
+<li>The status of the row shows the result:
+  <ul>
+  <li><b>Imported (N entries)</b>: the file was read without errors.</li>
+  <li><b>Errors (M) &ndash; Show</b>: the file was rejected. Click <b>Show</b> to see every error with its line number or course code.</li>
+  </ul>
+</li>
+</ol>
+<p>A rejected file changes nothing: the data imported before stays in use. Correct the file and import it again.</p>
+
+<h2>Re-importing a file</h2>
+<p>When a file changes, press <b>Re-import</b> in its row. The new file replaces the old data of that kind only.</p>
+<div class="note">Importing a file discards the current schedule, because it was made from the old data.
+Generate a new schedule after the import.</div>
+
+<h2>Consistency between the files</h2>
+<p>When the attendance lists and at least one optional file are imported, the application compares them.
+The Data tab then shows <b>Consistent</b> or <b>N issues &ndash; Show</b>. A file with consistency issues
+stays imported, but no schedule can be generated until the issues are fixed. A student who is in the
+student file but takes no course is not an issue.</p>
+
+<p class="next">Next: <a href="file-formats.html">File formats</a></p>
+</body>
+</html>
