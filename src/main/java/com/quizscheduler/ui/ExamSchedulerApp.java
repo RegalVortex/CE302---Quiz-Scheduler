@@ -27,6 +27,7 @@ public class ExamSchedulerApp extends Application {
         Parent root = loader.load();
 
         MainController mainController = loader.getController();
+        mainController.setApplicationController(applicationController);
 
         Scene scene = new Scene(root, 1000, 650);
 

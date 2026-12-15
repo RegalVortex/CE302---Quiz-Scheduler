@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Reading the results</title>
+<link rel="stylesheet" href="help.css">
+</head>
+<body>
+<h1>Reading the results</h1>
+<p>The <b>Results</b> tab shows the current schedule in four views. Choose an item in the box at the top of
+a view and the table is filled at once. Rows are sorted by day and then by slot.</p>
+<table>
+<tr><th>View</th><th>Choose</th><th>The table shows</th></tr>
+<tr><td>Student</td><td>a student ID (type to filter the list)</td><td>each exam of the student with its day, slot and the student's own classroom</td></tr>
+<tr><td>Course</td><td>a course code</td><td>the day, slot, date and time if given, and all classrooms of the exam</td></tr>
+<tr><td>Classroom</td><td>a classroom ID</td><td>every exam held in the classroom with its day and slot</td></tr>
+<tr><td>Day</td><td>a day</td><td>every slot of the day with the courses in it</td></tr>
+</table>
+
+<h2>Labels</h2>
+<p>If dates and start times were given in <b>Dates and Times...</b>, they are shown as labels. Otherwise the
+numbers are shown, for example <i>Day 1 &ndash; Slot 2</i>.</p>
+
+<h2>When there is nothing to show</h2>
+<ul>
+<li>If there is no current schedule, the views are disabled and the text
+<i>No current schedule. Import data and generate one.</i> is shown.</li>
+<li>A student who is not registered for any course shows an empty table. This is allowed.</li>
+</ul>
+
+<p class="next">Next: <a href="error-messages.html">Error messages</a></p>
+</body>
+</html>

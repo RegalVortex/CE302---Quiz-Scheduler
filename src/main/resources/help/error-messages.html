@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Error messages</title>
+<link rel="stylesheet" href="help.css">
+</head>
+<body>
+<h1>Error messages</h1>
+
+<h2>Errors in an imported file</h2>
+<p>A file with errors is not imported. Click <b>Show</b> in its row to see every error; each one names the
+line or the course.</p>
+<table>
+<tr><th>Message (example)</th><th>What to do</th></tr>
+<tr><td>Line 4: expected "ClassroomID;Capacity".</td><td>Write the line as an ID and a capacity separated by a semicolon.</td></tr>
+<tr><td>Line 4: classroom ID is missing.</td><td>Add the classroom ID before the semicolon.</td></tr>
+<tr><td>Line 4: capacity "abc" is not a positive whole number.</td><td>Use a number such as 40.</td></tr>
+<tr><td>Line 7: classroom ID "Classroom_02" is already defined on line 3.</td><td>Remove or rename one of the two lines.</td></tr>
+<tr><td>Line 9: "CourseCode_03" is repeated (first on line 4).</td><td>Remove the repeated line from the course or student file.</td></tr>
+<tr><td>Course "CourseCode_05": student list is missing.</td><td>Add the line with the students under the course code.</td></tr>
+<tr><td>Course "CourseCode_05": student list is not in the expected format.</td><td>Write the list in square brackets, for example ['Std_ID_001', 'Std_ID_002'].</td></tr>
+<tr><td>Course "CourseCode_05" appears more than once.</td><td>Keep one block per course.</td></tr>
+<tr><td>Course "CourseCode_05" has no students.</td><td>Add the students or remove the course.</td></tr>
+<tr><td>Course "CourseCode_05": "Std_ID_012" is listed twice.</td><td>Remove the repeated student.</td></tr>
+<tr><td>Cannot read file "&lt;file&gt;".</td><td>Check that the file exists, is not open in another program and is a text file.</td></tr>
+</table>
+
+<h2>Consistency issues</h2>
+<table>
+<tr><th>Message</th><th>What to do</th></tr>
+<tr><td>Course "X" is in the attendance lists but not in the course file.</td><td>Add the course to the course file, or correct the attendance lists.</td></tr>
+<tr><td>Course "X" has no attendance list.</td><td>Add an attendance list for the course, or remove it from the course file.</td></tr>
+<tr><td>Student "Std_ID_999" (course "X") is not in the student file.</td><td>Add the student to the student file, or correct the attendance list.</td></tr>
+</table>
+
+<h2>Exam period and generation</h2>
+<table>
+<tr><th>Message</th><th>What to do</th></tr>
+<tr><td>Number of days must be a whole number of at least 1.</td><td>Enter a number such as 10 in Days.</td></tr>
+<tr><td>Number of time slots per day must be a whole number of at least 1.</td><td>Enter a number such as 4 in Slots.</td></tr>
+<tr><td>Dates must be different and must increase from day to day.</td><td>Correct the dates in Dates and Times.</td></tr>
+<tr><td>Start times must be written as HH:MM and must increase from slot to slot.</td><td>Correct the start times in Dates and Times.</td></tr>
+<tr><td>Import the classroom file and the attendance lists first.</td><td>Import the two required files on the Data tab.</td></tr>
+<tr><td>Fix the consistency issues on the Data tab first.</td><td>Open the issues with Show and correct the files.</td></tr>
+<tr><td>No valid schedule found for D days &times; S slots.</td><td>Use the suggested number of days, or add days or slots.</td></tr>
+<tr><td>The search was stopped before a schedule was found. This does not mean that no schedule exists.</td><td>Try a longer exam period.</td></tr>
+<tr><td>No valid number of exam days could be suggested: course X has more students than all classrooms together.</td><td>Add classrooms or larger classrooms to the classroom file.</td></tr>
+<tr><td>The new search gave no schedule. The previous schedule is still available.</td><td>Nothing; the earlier schedule is kept on the Results tab.</td></tr>
+</table>
+
+<h2>Saved data</h2>
+<table>
+<tr><th>Message</th><th>What to do</th></tr>
+<tr><td>The saved data could not be loaded. The application started empty.</td><td>Import the files again. The damaged file is kept with the extension .bak in the .examscheduler folder of your user folder.</td></tr>
+<tr><td>Changes could not be saved. They will be lost when the application is closed.</td><td>Check that the disk is not full and that you can write to your user folder.</td></tr>
+</table>
+
+<p class="next">Back to <a href="getting-started.html">Getting started</a></p>
+</body>
+</html>

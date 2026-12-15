@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Setting the exam period</title>
+<link rel="stylesheet" href="help.css">
+</head>
+<body>
+<h1>Setting the exam period</h1>
+<p>The exam period is the number of exam days and the number of time slots on each day. Every day has
+the same number of time slots.</p>
+
+<h2>Days and time slots</h2>
+<ol>
+<li>Open the <b>Exam Period</b> tab.</li>
+<li>Type the number of days in <b>Days</b> and the number of time slots per day in <b>Slots</b>.</li>
+<li>Press <b>Enter</b> or move to another field. The value is applied then, not while you type.</li>
+</ol>
+<p>Both values must be whole numbers of at least 1. Otherwise a red message is shown next to the field
+and <b>Generate</b> stays disabled.</p>
+<div class="note">Changing the exam period discards the current schedule. Generate a new one afterwards.</div>
+
+<h2>Dates and start times (optional)</h2>
+<p>Press <b>Dates and Times...</b> to give a calendar date to each day and a start time to each slot.
+Every cell may stay empty.</p>
+<ul>
+<li>Dates must be different and must increase from day to day. Gaps, for example over a weekend, are allowed.</li>
+<li>Start times are written as <code>HH:MM</code>, for example <code>09:30</code>, and must increase from slot to slot.</li>
+</ul>
+<p>Dates and times are only labels. They are shown in the results instead of <i>Day 1 &ndash; Slot 2</i>,
+but they do not change which schedules are possible. A day or slot without a value keeps its number.</p>
+
+<p class="next">Next: <a href="generating.html">Generating a schedule</a></p>
+</body>
+</html>
