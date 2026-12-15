@@ -187,7 +187,7 @@ public class ConstraintChecker {
 
         // Conflict group: courses that all share students need different, non-neighbouring slots (FR 7, FR 8)
         List<Course> group = largestConflictGroup(courses);
-        int perDayInGroup = slots / 2;
+        int perDayInGroup = (slots + 1 ) / 2;
         if (group.size() > days * perDayInGroup) {
             return Optional.of(group.size() + " courses share students with each other, but at most "
                     + days * perDayInGroup + " of them fit into " + days + " days.");
