@@ -242,7 +242,15 @@ class CsvImportServiceTest {
     }
     
     private Path sample(String name) throws Exception {
-        return Path.of(getClass().getResource("/sample/" + name).toURI());
+        Path path = Path.of("src", "test", "resources", "sample", name);
+
+    if (!Files.exists(path)) {
+        throw new IllegalStateException(
+            "Sample CSV file not found: " + path.toAbsolutePath()
+        );
+    }
+
+    return path;
     }
 
     @Test
