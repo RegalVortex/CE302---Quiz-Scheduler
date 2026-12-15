@@ -3,7 +3,6 @@ package com.quizscheduler.ui;
 
 import com.quizscheduler.app.ApplicationController;
 import javafx.fxml.FXML;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
@@ -177,16 +176,6 @@ public class MainController {
     }
 
     private void showAboutDialog() {
-
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-
-        alert.setTitle("About");
-        alert.setHeaderText("University Exam Scheduling System");
-        alert.setContentText(
-                "University Exam Scheduling System\n" +
-                "Version 1.0"
-        );
-
-        alert.showAndWait();
+        new AboutDialog(root.getScene().getWindow()).showAndWait();
     }
 }
