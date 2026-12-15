@@ -52,8 +52,13 @@ public class ConstraintChecker {
 
         Map<String, List<Classroom>> rooms = fastRule(exams, classrooms);
         if (rooms == null) {
-            return Optional.empty();            // the exact search comes in the next step
-        }
+                rooms = new HashMap<>();
+                List<Classroom> free = new ArrayList<>(classrooms);
+                free.sort(Comparator.comparingInt(Classroom::getCapacity).reversed().thenComparing(Classroom::getRoomId));
+                if (!exactSearch(exams, 0, free, rooms)) {
+                    return Optional.empty();
+                }
+            }
         return Optional.of(seat(exams, rooms));
     }
 
@@ -88,6 +93,37 @@ public class ConstraintChecker {
             result.put(c.getCode(), chosen);
         }
         return result;
+    }
+
+    /** Tries every way of giving the free rooms to the exams. */
+    private boolean exactSearch(List<Course> exams, int i, List<Classroom> free, Map<String, List<Classroom>> result) {
+        if (i == exams.size()) {
+            return true;
+        }
+        Course c = exams.get(i);
+        return chooseRooms(exams, i, c.getStudentIds().size(), 0, new ArrayList<>(), free, result);
+    }
+
+    private boolean chooseRooms(List<Course> exams, int i, int needed, int from, List<Classroom> chosen,
+                                List<Classroom> free, Map<String, List<Classroom>> result) {
+        if (needed <= 0) {
+            List<Classroom> rest = new ArrayList<>(free);
+            rest.removeAll(chosen);
+            result.put(exams.get(i).getCode(), new ArrayList<>(chosen));
+            if (exactSearch(exams, i + 1, rest, result)) {
+                return true;
+            }
+            result.remove(exams.get(i).getCode());
+            return false;
+        }
+        for (int k = from; k < free.size(); k++) {
+            chosen.add(free.get(k));
+            if (chooseRooms(exams, i, needed - free.get(k).getCapacity(), k + 1, chosen, free, result)) {
+                return true;
+            }
+            chosen.remove(chosen.size() - 1);
+        }
+        return false;
     }
 
     /** Students sorted by ID fill each course's rooms in order (FR 13). */
