@@ -71,7 +71,7 @@ public class ConstraintChecker {
             int size = c.getStudentIds().size();
             Classroom single = null;
             for (Classroom room : free) {
-                if (room.getCapacity() > size) {
+                if (room.getCapacity() >= size) {
                     single = room;
                     break;
                 }
