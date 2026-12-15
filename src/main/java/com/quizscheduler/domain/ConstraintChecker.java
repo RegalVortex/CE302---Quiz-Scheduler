@@ -1,6 +1,16 @@
 package com.quizscheduler.domain;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
 public class ConstraintChecker {
+
     public boolean canPlace(Course course, ExamDay day, TimeSlot slot, PartialSchedule partial) {
         int d = day.getDayIndex();
         int s = slot.getIndex();
@@ -23,5 +33,81 @@ public class ConstraintChecker {
         }
         return true;
     }
-}
 
+    public boolean canAllocateRooms(Course course, ExamDay day, TimeSlot slot,
+                                    PartialSchedule partial, List<Classroom> classrooms) {
+        return allocateRooms(course, day, slot, partial, classrooms).isPresent();
+    }
+
+    /**
+     * Finds separate classrooms for every exam of the slot, including the new course (FR 10-12),
+      and seats the students (FR 13). Returns the room plan of the slot, or empty if nothing fits.
+     */
+    public Optional<Map<String, List<RoomAllocation>>> allocateRooms(Course course, ExamDay day, TimeSlot slot,
+                                                                     PartialSchedule partial, List<Classroom> classrooms) {
+        List<Course> exams = new ArrayList<>(partial.examsIn(day, slot));
+        exams.add(course);
+        exams.sort(Comparator.comparingInt((Course c) -> c.getStudentIds().size()).reversed()
+                .thenComparing(Course::getCode));
+
+        Map<String, List<Classroom>> rooms = fastRule(exams, classrooms);
+        if (rooms == null) {
+            return Optional.empty();            // the exact search comes in the next step
+        }
+        return Optional.of(seat(exams, rooms));
+    }
+
+    /** Smallest free room that fits; if none fits alone, the largest free rooms together. Null if it fails. */
+    private Map<String, List<Classroom>> fastRule(List<Course> exams, List<Classroom> classrooms) {
+        List<Classroom> free = new ArrayList<>(classrooms);
+        free.sort(Comparator.comparingInt(Classroom::getCapacity).thenComparing(Classroom::getRoomId));
+        Map<String, List<Classroom>> result = new HashMap<>();
+        for (Course c : exams) {
+            int size = c.getStudentIds().size();
+            Classroom single = null;
+            for (Classroom room : free) {
+                if (room.getCapacity() > size) {
+                    single = room;
+                    break;
+                }
+            }
+            List<Classroom> chosen = new ArrayList<>();
+            if (single != null) {
+                chosen.add(single);
+            } else {
+                int seats = 0;
+                for (int i = free.size() - 1; i >= 0 && seats < size; i--) {
+                    chosen.add(free.get(i));
+                    seats += free.get(i).getCapacity();
+                }
+                if (seats < size) {
+                    return null;
+                }
+            }
+            free.removeAll(chosen);
+            result.put(c.getCode(), chosen);
+        }
+        return result;
+    }
+
+    /** Students sorted by ID fill each course's rooms in order (FR 13). */
+    private Map<String, List<RoomAllocation>> seat(List<Course> exams, Map<String, List<Classroom>> rooms) {
+        Map<String, List<RoomAllocation>> plan = new HashMap<>();
+        for (Course c : exams) {
+            List<String> students = new ArrayList<>(c.getStudentIds());
+            students.sort(null);
+            List<RoomAllocation> allocations = new ArrayList<>();
+            int next = 0;
+            for (Classroom room : rooms.get(c.getCode())) {
+                int end = Math.min(next + room.getCapacity(), students.size());
+                Set<String> seated = new LinkedHashSet<>(students.subList(next, end));
+                if (!seated.isEmpty()) {
+                    allocations.add(new RoomAllocation(room.getRoomId(), seated));
+                }
+                next = end;
+            }
+            plan.put(c.getCode(), allocations);
+        }
+        return plan;
+    }
+}
