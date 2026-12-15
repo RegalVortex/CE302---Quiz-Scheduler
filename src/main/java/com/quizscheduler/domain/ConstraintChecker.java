@@ -282,9 +282,9 @@ public class ConstraintChecker {
             Map<Integer, Integer> perDay = new HashMap<>();
             for (int i = 0; i < list.size(); i++) {
                 PartialSchedule.Position a = list.get(i);
+                perDay.merge(a.day(), 1, Integer::sum);
                 for (int j = i + 1; j < list.size(); j++) {
                     PartialSchedule.Position b = list.get(j);
-                    perDay.merge(a.day(), 1, Integer::sum);
                     if (a.equals(b)) {
                         problems.add("FR 7: " + entry.getKey() + " has two exams at the same time.");
                     } else if (a.day() == b.day() && Math.abs(a.slot() - b.slot()) == 1) {
