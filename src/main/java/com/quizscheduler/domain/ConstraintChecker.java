@@ -8,6 +8,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.TreeMap;
 
 public class ConstraintChecker {
 
@@ -145,5 +148,84 @@ public class ConstraintChecker {
             plan.put(c.getCode(), allocations);
         }
         return plan;
+    }
+
+    /**
+     * Stage 1 of the algorithm (Design Document, Section 4.5.4). Each check is a proof that no schedule
+     exists for this period. Returns the reason for the first check that fails, or empty if all pass.
+     */
+    public Optional<String> impossibilityReason(List<Course> courses, List<Classroom> classrooms, ExamPeriod period) {
+        int days = period.totalDays();
+        int slots = period.slotsPerDay();
+
+        // Capacity: all students of a course need a seat at the same time
+        int totalSeats = 0;
+        for (Classroom room : classrooms) {
+            totalSeats += room.getCapacity();
+        }
+        for (Course c : courses) {
+            if (c.getStudentIds().size() > totalSeats) {
+                return Optional.of(c.getCode() + " has " + c.getStudentIds().size()
+                        + " students, but all classrooms together have only " + totalSeats + " seats.");
+            }
+        }
+
+        // Student load: at most one exam a day when S <= 2, otherwise two (FR 8, FR 9)
+        int perDay = slots <= 2 ? 1 : 2;
+        Map<String, Integer> examsPerStudent = new TreeMap<>();
+        for (Course c : courses) {
+            for (String studentId : c.getStudentIds()) {
+                examsPerStudent.merge(studentId, 1, Integer::sum);
+            }
+        }
+        for (Map.Entry<String, Integer> e : examsPerStudent.entrySet()) {
+            if (e.getValue() > days * perDay) {
+                return Optional.of(e.getKey() + " has " + e.getValue() + " exams, but at most "
+                        + days * perDay + " fit into " + days + " days.");
+            }
+        }
+
+        // Conflict group: courses that all share students need different, non-neighbouring slots (FR 7, FR 8)
+        List<Course> group = largestConflictGroup(courses);
+        int perDayInGroup = slots / 2;
+        if (group.size() > days * perDayInGroup) {
+            return Optional.of(group.size() + " courses share students with each other, but at most "
+                    + days * perDayInGroup + " of them fit into " + days + " days.");
+        }
+        return Optional.empty();
+    }
+
+    /** Builds a group greedily from each course; any group found is a valid proof. */
+    private List<Course> largestConflictGroup(List<Course> courses) {
+        List<Course> best = List.of();
+        for (Course start : courses) {
+            List<Course> group = new ArrayList<>();
+            group.add(start);
+            for (Course other : courses) {
+                if (other != start && sharesWithAll(other, group)) {
+                    group.add(other);
+                }
+            }
+            if (group.size() > best.size()) {
+                best = group;
+            }
+        }
+        return best;
+    }
+
+    private boolean sharesWithAll(Course course, List<Course> group) {
+        for (Course member : group) {
+            boolean shares = false;
+            for (String studentId : course.getStudentIds()) {
+                if (member.getStudentIds().contains(studentId)) {
+                    shares = true;
+                    break;
+                }
+            }
+            if (!shares) {
+                return false;
+            }
+        }
+        return true;
     }
 }
