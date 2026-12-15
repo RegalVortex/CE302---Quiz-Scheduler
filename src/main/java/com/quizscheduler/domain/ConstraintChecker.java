@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.Collections;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.TreeMap;
 
@@ -227,5 +227,104 @@ public class ConstraintChecker {
             }
         }
         return true;
+    }
+
+    public boolean checkComplete(Collection<ExamAssignment> exams, List<Course> courses,
+                                 List<Classroom> classrooms, ExamPeriod period) {
+        return findViolations(exams, courses, classrooms, period).isEmpty();
+    }
+
+    /** Checks a complete schedule against FR 6-13 and lists every rule that is broken. */
+    public List<String> findViolations(Collection<ExamAssignment> exams, List<Course> courses,
+                                       List<Classroom> classrooms, ExamPeriod period) {
+        List<String> problems = new ArrayList<>();
+        Map<String, Course> courseByCode = new HashMap<>();
+        for (Course c : courses) {
+            courseByCode.put(c.getCode(), c);
+        }
+        Map<String, Classroom> roomById = new HashMap<>();
+        for (Classroom r : classrooms) {
+            roomById.put(r.getRoomId(), r);
+        }
+
+        // FR 6: every course has exactly one exam
+        Map<String, Integer> examsPerCourse = new HashMap<>();
+        for (ExamAssignment e : exams) {
+            examsPerCourse.merge(e.getCourseCode(), 1, Integer::sum);
+            if (!courseByCode.containsKey(e.getCourseCode())) {
+                problems.add("FR 6: " + e.getCourseCode() + " is not a known course.");
+            }
+            if (e.getDayIndex() > period.totalDays() || e.getSlotIndex() > period.slotsPerDay()) {
+                problems.add("FR 6: " + e.getCourseCode() + " is outside the exam period.");
+            }
+        }
+        for (Course c : courses) {
+            int n = examsPerCourse.getOrDefault(c.getCode(), 0);
+            if (n != 1) {
+                problems.add("FR 6: " + c.getCode() + " has " + n + " exams instead of one.");
+            }
+        }
+
+        // FR 7-9: student rules
+        Map<String, List<PartialSchedule.Position>> positions = new TreeMap<>();
+        for (ExamAssignment e : exams) {
+            Course c = courseByCode.get(e.getCourseCode());
+            if (c == null) {
+                continue;
+            }
+            for (String studentId : c.getStudentIds()) {
+                positions.computeIfAbsent(studentId, k -> new ArrayList<>())
+                        .add(new PartialSchedule.Position(e.getDayIndex(), e.getSlotIndex()));
+            }
+        }
+        for (Map.Entry<String, List<PartialSchedule.Position>> entry : positions.entrySet()) {
+            List<PartialSchedule.Position> list = entry.getValue();
+            Map<Integer, Integer> perDay = new HashMap<>();
+            for (int i = 0; i < list.size(); i++) {
+                PartialSchedule.Position a = list.get(i);
+                for (int j = i + 1; j < list.size(); j++) {
+                    PartialSchedule.Position b = list.get(j);
+                    perDay.merge(a.day(), 1, Integer::sum);
+                    if (a.equals(b)) {
+                        problems.add("FR 7: " + entry.getKey() + " has two exams at the same time.");
+                    } else if (a.day() == b.day() && Math.abs(a.slot() - b.slot()) == 1) {
+                        problems.add("FR 8: " + entry.getKey() + " has exams in consecutive slots.");
+                    }
+                }
+            }
+            for (Map.Entry<Integer, Integer> d : perDay.entrySet()) {
+                if (d.getValue() > 2) {
+                    problems.add("FR 9: " + entry.getKey() + " has " + d.getValue() + " exams on day " + d.getKey() + ".");
+                }
+            }
+        }
+
+        // FR 10-13: rooms and seating
+        Map<String, String> roomUse = new HashMap<>();
+        for (ExamAssignment e : exams) {
+            Set<String> seated = new HashSet<>();
+            for (RoomAllocation a : e.getAllocations()) {
+                String key = e.getDayIndex() + "/" + e.getSlotIndex() + "/" + a.getRoomId();
+                String other = roomUse.put(key, e.getCourseCode());
+                if (other != null) {
+                    problems.add("FR 10: " + a.getRoomId() + " is used by " + other + " and "
+                            + e.getCourseCode() + " in the same slot.");
+                }
+                Classroom room = roomById.get(a.getRoomId());
+                if (room == null) {
+                    problems.add("FR 10: " + a.getRoomId() + " is not a known classroom.");
+                } else if (a.getStudentIds().size() > room.getCapacity()) {
+                    problems.add("FR 12: " + a.getRoomId() + " has " + a.getStudentIds().size()
+                            + " students but only " + room.getCapacity() + " seats.");
+                }
+                seated.addAll(a.getStudentIds());
+            }
+            Course c = courseByCode.get(e.getCourseCode());
+            if (c != null && !seated.equals(c.getStudentIds())) {
+                problems.add("FR 13: the students seated for " + e.getCourseCode()
+                        + " are not exactly the students of the course.");
+            }
+        }
+        return problems;
     }
 }
