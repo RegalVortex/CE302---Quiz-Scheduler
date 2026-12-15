@@ -12,7 +12,6 @@ import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
-import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.application.Platform;
@@ -25,6 +24,8 @@ public class MainController {
     private ApplicationController applicationController;
 
     private Label statusLabel;
+
+    private HelpWindow helpWindow;
 
     @FXML
     private void initialize() {
@@ -98,19 +99,10 @@ public class MainController {
         MenuItem userGuideItem = new MenuItem("User Guide");
 
         userGuideItem.setAccelerator(
-                new KeyCodeCombination(
-                        KeyCode.F1,
-                        KeyCombination.CONTROL_DOWN
-                )
-        );
-
-        // F1 shortcut is handled separately below.
-        userGuideItem.setAccelerator(
                 new KeyCodeCombination(KeyCode.F1)
         );
 
-        userGuideItem.setOnAction(event ->
-                setStatus("Help window will be connected later."));
+        userGuideItem.setOnAction(event -> openHelp());
 
         MenuItem aboutItem = new MenuItem("About");
 
@@ -175,6 +167,13 @@ public class MainController {
         if (statusLabel != null) {
             statusLabel.setText(message);
         }
+    }
+
+    private void openHelp() {
+        if (helpWindow == null) {
+            helpWindow = new HelpWindow(root.getScene().getWindow());
+        }
+        helpWindow.show();
     }
 
     private void showAboutDialog() {
