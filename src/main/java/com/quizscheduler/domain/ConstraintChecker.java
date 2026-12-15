@@ -1,6 +1,16 @@
 package com.quizscheduler.domain;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
 public class ConstraintChecker {
+
     public boolean canPlace(Course course, ExamDay day, TimeSlot slot, PartialSchedule partial) {
         int d = day.getDayIndex();
         int s = slot.getIndex();
@@ -23,5 +33,117 @@ public class ConstraintChecker {
         }
         return true;
     }
-}
 
+    public boolean canAllocateRooms(Course course, ExamDay day, TimeSlot slot,
+                                    PartialSchedule partial, List<Classroom> classrooms) {
+        return allocateRooms(course, day, slot, partial, classrooms).isPresent();
+    }
+
+    /**
+     * Finds separate classrooms for every exam of the slot, including the new course (FR 10-12),
+      and seats the students (FR 13). Returns the room plan of the slot, or empty if nothing fits.
+     */
+    public Optional<Map<String, List<RoomAllocation>>> allocateRooms(Course course, ExamDay day, TimeSlot slot,
+                                                                     PartialSchedule partial, List<Classroom> classrooms) {
+        List<Course> exams = new ArrayList<>(partial.examsIn(day, slot));
+        exams.add(course);
+        exams.sort(Comparator.comparingInt((Course c) -> c.getStudentIds().size()).reversed()
+                .thenComparing(Course::getCode));
+
+        Map<String, List<Classroom>> rooms = fastRule(exams, classrooms);
+        if (rooms == null) {
+                rooms = new HashMap<>();
+                List<Classroom> free = new ArrayList<>(classrooms);
+                free.sort(Comparator.comparingInt(Classroom::getCapacity).reversed().thenComparing(Classroom::getRoomId));
+                if (!exactSearch(exams, 0, free, rooms)) {
+                    return Optional.empty();
+                }
+            }
+        return Optional.of(seat(exams, rooms));
+    }
+
+    /** Smallest free room that fits; if none fits alone, the largest free rooms together. Null if it fails. */
+    private Map<String, List<Classroom>> fastRule(List<Course> exams, List<Classroom> classrooms) {
+        List<Classroom> free = new ArrayList<>(classrooms);
+        free.sort(Comparator.comparingInt(Classroom::getCapacity).thenComparing(Classroom::getRoomId));
+        Map<String, List<Classroom>> result = new HashMap<>();
+        for (Course c : exams) {
+            int size = c.getStudentIds().size();
+            Classroom single = null;
+            for (Classroom room : free) {
+                if (room.getCapacity() >= size) {
+                    single = room;
+                    break;
+                }
+            }
+            List<Classroom> chosen = new ArrayList<>();
+            if (single != null) {
+                chosen.add(single);
+            } else {
+                int seats = 0;
+                for (int i = free.size() - 1; i >= 0 && seats < size; i--) {
+                    chosen.add(free.get(i));
+                    seats += free.get(i).getCapacity();
+                }
+                if (seats < size) {
+                    return null;
+                }
+            }
+            free.removeAll(chosen);
+            result.put(c.getCode(), chosen);
+        }
+        return result;
+    }
+
+    /** Tries every way of giving the free rooms to the exams. */
+    private boolean exactSearch(List<Course> exams, int i, List<Classroom> free, Map<String, List<Classroom>> result) {
+        if (i == exams.size()) {
+            return true;
+        }
+        Course c = exams.get(i);
+        return chooseRooms(exams, i, c.getStudentIds().size(), 0, new ArrayList<>(), free, result);
+    }
+
+    private boolean chooseRooms(List<Course> exams, int i, int needed, int from, List<Classroom> chosen,
+                                List<Classroom> free, Map<String, List<Classroom>> result) {
+        if (needed <= 0) {
+            List<Classroom> rest = new ArrayList<>(free);
+            rest.removeAll(chosen);
+            result.put(exams.get(i).getCode(), new ArrayList<>(chosen));
+            if (exactSearch(exams, i + 1, rest, result)) {
+                return true;
+            }
+            result.remove(exams.get(i).getCode());
+            return false;
+        }
+        for (int k = from; k < free.size(); k++) {
+            chosen.add(free.get(k));
+            if (chooseRooms(exams, i, needed - free.get(k).getCapacity(), k + 1, chosen, free, result)) {
+                return true;
+            }
+            chosen.remove(chosen.size() - 1);
+        }
+        return false;
+    }
+
+    /** Students sorted by ID fill each course's rooms in order (FR 13). */
+    private Map<String, List<RoomAllocation>> seat(List<Course> exams, Map<String, List<Classroom>> rooms) {
+        Map<String, List<RoomAllocation>> plan = new HashMap<>();
+        for (Course c : exams) {
+            List<String> students = new ArrayList<>(c.getStudentIds());
+            students.sort(null);
+            List<RoomAllocation> allocations = new ArrayList<>();
+            int next = 0;
+            for (Classroom room : rooms.get(c.getCode())) {
+                int end = Math.min(next + room.getCapacity(), students.size());
+                Set<String> seated = new LinkedHashSet<>(students.subList(next, end));
+                if (!seated.isEmpty()) {
+                    allocations.add(new RoomAllocation(room.getRoomId(), seated));
+                }
+                next = end;
+            }
+            plan.put(c.getCode(), allocations);
+        }
+        return plan;
+    }
+}
