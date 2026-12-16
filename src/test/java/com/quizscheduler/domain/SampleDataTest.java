@@ -36,11 +36,11 @@ class SampleDataTest {
 
     private ExamPeriod period(int days, int slots) {
         List<TimeSlot> s = new ArrayList<>();
+        for (int k = 1; k <= slots; k++) {
+            s.add(new TimeSlot(k));
+        }
         List<ExamDay> list = new ArrayList<>();
         for (int d = 1; d <= days; d++) {
-            for (int k = 1; k <= slots; k++) {
-                s.add(new TimeSlot(k));
-            }
             list.add(new ExamDay(d, s));
         }
         return new ExamPeriod(list);

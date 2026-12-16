@@ -145,7 +145,7 @@ public class SchedulingService {
                 && checker.impossibilityReason(courses, rooms, period(days, slotsPerDay)).isPresent()) {
             days++;
         }
-        for (; days < courses.size(); days++) {
+        for (; days <= courses.size(); days++) {
             if (generate(courses, rooms, period(days, slotsPerDay)).isSuccess()) {
                 return OptionalInt.of(days);
             }
