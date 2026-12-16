@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.OptionalInt;
 
 public class SchedulingService {
     public static final long DEFAULT_TIME_LIMIT_MS = 9_000;
@@ -122,5 +123,45 @@ public class SchedulingService {
             }
         }
         return exams;
+    }
+
+    public OptionalInt suggestDays(InputData data, int slotsPerDay) {
+        return suggestDays(new ArrayList<>(data.getCourses().values()),
+                new ArrayList<>(data.getClassrooms().values()), slotsPerDay);
+    }
+
+    public OptionalInt suggestDays(List<Course> courses, List<Classroom> rooms, int slotsPerDay) {
+        int totalSeats = 0;
+        for (Classroom r : rooms) {
+            totalSeats += r.getCapacity();
+        }
+        for (Course c : courses) {
+            if (c.getStudentIds().size() > totalSeats) {
+                return OptionalInt.empty();
+            }
+        }
+        int days = 1;
+        while (days <= courses.size()
+                && checker.impossibilityReason(courses, rooms, period(days, slotsPerDay)).isPresent()) {
+            days++;
+        }
+        for (; days < courses.size(); days++) {
+            if (generate(courses, rooms, period(days, slotsPerDay)).isSuccess()) {
+                return OptionalInt.of(days);
+            }
+        }
+        return OptionalInt.empty();
+    }
+
+    private static ExamPeriod period(int days, int slotsPerDay) {
+        List<TimeSlot> slots = new ArrayList<>();
+        for (int s = 1; s <= slotsPerDay; s++) {
+            slots.add(new TimeSlot(s));
+        }
+        List<ExamDay> list = new ArrayList<>();
+        for (int d = 1; d <= days; d++) {
+            list.add(new ExamDay(d, slots));
+        }
+        return new ExamPeriod(list);
     }
 }
