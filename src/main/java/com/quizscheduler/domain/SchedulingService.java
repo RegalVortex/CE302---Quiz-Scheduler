@@ -105,6 +105,7 @@ public class SchedulingService {
                 if (result != Outcome.NOT_FOUND) {
                     return result;
                 }
+                partial.removeLast();
             }
         }
         return Outcome.NOT_FOUND;
