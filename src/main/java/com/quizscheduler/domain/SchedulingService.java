@@ -46,4 +46,80 @@ public class SchedulingService {
                 .thenComparing(Course::getCode));
         return order;
     }
+
+    public ScheduleResult generate(InputData data, ExamPeriod period) {
+        return generate(new ArrayList<>(data.getCourses().values()),
+                new ArrayList<>(data.getClassrooms().values()), period);
+    }
+
+    public ScheduleResult generate(List<Course> courses, List<Classroom> rooms, ExamPeriod period) {
+        Optional<String> reason = checker.impossibilityReason(courses, rooms, period);
+        if (reason.isPresent()) {
+            return new ScheduleResult(GenerationStatus.NO_SOLUTION, reason.get());
+        }
+
+        List<Course> order = orderCourses(courses);
+        PartialSchedule partial = new PartialSchedule();
+        long deadline = System.nanoTime() + timeLimitMs * 1_000_000;
+
+        Outcome outcome = search(order, 0, partial, rooms, period, deadline);
+        if (outcome == Outcome.TIMEOUT) {
+            return new ScheduleResult(GenerationStatus.TIMEOUT,
+                    "No schedule found within " + timeLimitMs / 1000.0 + " seconds");
+        }
+        if (outcome == Outcome.NOT_FOUND) {
+            return new ScheduleResult(GenerationStatus.NO_SOLUTION,
+                    "No schedule satisfies all constraints in this exam period");
+        }
+
+        List<ExamAssignment> exams = toAssignments(partial, period);
+        List<String> violations = checker.findViolations(exams, courses, rooms, period);
+        if (!violations.isEmpty()) {
+            throw new IllegalStateException("Generated schedule breaks the rules: " + violations);
+        }
+        return new ScheduleResult(GenerationStatus.SUCCESS, new Schedule(exams),
+                exams.size() + " exams scheduled");
+    }
+
+    private Outcome search(List<Course> order, int index, PartialSchedule partial,
+                           List<Classroom> rooms, ExamPeriod period, long deadline) {
+        if (index == order.size()) {
+            return Outcome.FOUND;
+        }
+        if (System.nanoTime() >= deadline) {
+            return Outcome.TIMEOUT;
+        }
+        Course course = order.get(index);
+        for (ExamDay day : period.getDays()) {
+            for (TimeSlot slot : day.getSlots()) {
+                if (!checker.canPlace(course, day, slot, partial)) {
+                    continue;
+                }
+                Optional<Map<String, List<RoomAllocation>>> plan =
+                        checker.allocateRooms(course, day, slot, partial, rooms);
+                if (plan.isEmpty()) {
+                    continue;
+                }
+                partial.add(course, day, slot, plan.get());
+                Outcome result = search(order, index + 1, partial, rooms, period, deadline);
+                if (result != Outcome.NOT_FOUND) {
+                    return result;
+                }
+            }
+        }
+        return Outcome.NOT_FOUND;
+    }
+
+    private List<ExamAssignment> toAssignments(PartialSchedule partial, ExamPeriod period) {
+        List<ExamAssignment> exams = new ArrayList<>();
+        for (ExamDay day : period.getDays()) {
+            for (TimeSlot slot : day.getSlots()) {
+                Map<String, List<RoomAllocation>> slotRooms = new TreeMap<>(partial.roomsIn(day, slot));
+                for (Map.Entry<String, List<RoomAllocation>> e : slotRooms.entrySet()) {
+                    exams.add(new ExamAssignment(e.getKey(), day.getDayIndex(), slot.getIndex(), e.getValue()));
+                }
+            }
+        }
+        return exams;
+    }
 }
