@@ -147,4 +147,39 @@ class ApplicationControllerTest {
         assertTrue(withDays.getSuggestedDays().getAsInt() >= 2);
         assertTrue(app.getState().getSchedule().isEmpty());
     }
+
+    @Test
+    void corruptedStateIsBackedUpAndStartsEmptyWithM14() throws Exception {
+        Path stateFile = dir.resolve("state.ser");
+        String corruptedContent = "not a serialized AppState";
+        Files.writeString(stateFile, corruptedContent);
+
+        ApplicationController app = controller();
+        app.initialize();
+
+        assertTrue(app.getState().getSchedule().isEmpty());
+        assertTrue(app.getState().getPeriod().isEmpty());
+        assertTrue(app.getStartupWarning().isPresent());
+        assertTrue(app.getStartupWarning().orElseThrow().contains("M-14"));
+        assertFalse(Files.exists(stateFile));
+        assertEquals(corruptedContent, Files.readString(dir.resolve("state.ser.bak")));
+    }
+
+    @Test
+    void existingBackupIsPreservedAndNewBackupGetsNumbered() throws Exception {
+        Path stateFile = dir.resolve("state.ser");
+        Path previousBackup = dir.resolve("state.ser.bak");
+        String previousContent = "original backup must survive";
+        String corruptedContent = "new corrupted state";
+        Files.writeString(previousBackup, previousContent);
+        Files.writeString(stateFile, corruptedContent);
+
+        ApplicationController app = controller();
+        app.initialize();
+
+        assertTrue(app.getStartupWarning().orElseThrow().contains("M-14"));
+        assertEquals(previousContent, Files.readString(previousBackup));
+        assertEquals(corruptedContent, Files.readString(dir.resolve("state.ser.bak.1")));
+        assertFalse(Files.exists(stateFile));
+    }
 }
