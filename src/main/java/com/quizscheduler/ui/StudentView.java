@@ -28,10 +28,13 @@ public class StudentView extends ResultView<String> {
     }
 
     private void filter(String text) {
-        String typed = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
-        filteredIds.setPredicate(id -> typed.isEmpty() || id.toLowerCase(Locale.ROOT).contains(typed));
-        selector.setValue(null);
-        if (!typed.isEmpty() && !selector.isShowing() && selector.getScene() != null) {
+        String typed = text == null ? "" : text.trim();
+        if (typed.equals(selector.getValue())) {
+            return;
+        }
+        String lower = typed.toLowerCase(Locale.ROOT);
+        filteredIds.setPredicate(id -> lower.isEmpty() || id.toLowerCase(Locale.ROOT).contains(lower));
+        if (!lower.isEmpty() && !selector.isShowing() && selector.getScene() != null) {
             selector.show();
         }
     }
