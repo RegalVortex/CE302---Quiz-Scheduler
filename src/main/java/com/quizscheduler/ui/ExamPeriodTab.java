@@ -1,6 +1,8 @@
 package com.quizscheduler.ui;
 
 import com.quizscheduler.app.ApplicationController;
+import com.quizscheduler.domain.ExamPeriod;
+import com.quizscheduler.domain.ValidationResult;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -12,9 +14,14 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
+import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.function.Consumer;
 
 public class ExamPeriodTab {
+
+    static final String SCHEDULE_DISCARDED =
+            "The previous schedule was discarded because the input data or exam period changed.";
 
     private final VBox root;
     private final TextField daysField = new TextField();
@@ -28,6 +35,7 @@ public class ExamPeriodTab {
     private ApplicationController controller;
     private Consumer<String> statusSink = message -> { };
     private Runnable datesAndTimesAction;
+    private boolean loading;
 
     public ExamPeriodTab() {
         daysField.setPrefColumnCount(5);
@@ -56,8 +64,8 @@ public class ExamPeriodTab {
         root = new VBox(14, title, form, buttons, new Separator(), resultLabel);
         root.setPadding(new Insets(20));
 
-        daysField.textProperty().addListener((observable, oldText, newText) -> updateErrors());
-        slotsField.textProperty().addListener((observable, oldText, newText) -> updateErrors());
+        daysField.textProperty().addListener((observable, oldText, newText) -> onFieldChanged());
+        slotsField.textProperty().addListener((observable, oldText, newText) -> onFieldChanged());
         updateErrors();
     }
 
@@ -67,6 +75,54 @@ public class ExamPeriodTab {
 
     public void setApplicationController(ApplicationController controller) {
         this.controller = controller;
+        loadPeriodFromState();
+    }
+
+    private void loadPeriodFromState() {
+        if (controller == null) {
+            return;
+        }
+        loading = true;
+        try {
+            Optional<ExamPeriod> period = controller.getState().getPeriod();
+            daysField.setText(period.map(p -> String.valueOf(p.totalDays())).orElse(""));
+            slotsField.setText(period.map(p -> String.valueOf(p.slotsPerDay())).orElse(""));
+        } finally {
+            loading = false;
+        }
+        updateErrors();
+    }
+
+    private void onFieldChanged() {
+        updateErrors();
+        if (!loading) {
+            applyPeriod();
+        }
+    }
+
+    private void applyPeriod() {
+        if (controller == null) {
+            return;
+        }
+        OptionalInt days = PeriodInput.parseCount(daysField.getText());
+        OptionalInt slots = PeriodInput.parseCount(slotsField.getText());
+        if (days.isEmpty() || slots.isEmpty()) {
+            return;
+        }
+        ExamPeriod previous = controller.getState().getPeriod().orElse(null);
+        boolean hadSchedule = controller.getState().getSchedule().isPresent();
+        ExamPeriod period = PeriodInput.buildPeriod(days.getAsInt(), slots.getAsInt(), previous);
+        ValidationResult result = controller.setPeriod(period);
+        if (!result.isValid()) {
+            statusSink.accept(String.join(" ", result.getErrors()));
+            return;
+        }
+        if (hadSchedule) {
+            statusSink.accept(SCHEDULE_DISCARDED);
+        } else {
+            statusSink.accept("Exam period set to " + days.getAsInt() + " days × "
+                    + slots.getAsInt() + " slots.");
+        }
     }
 
     public void setStatusSink(Consumer<String> statusSink) {
