@@ -29,6 +29,8 @@ public class MainController {
 
     private final ExamPeriodTab examPeriodTab = new ExamPeriodTab();
 
+    private final ResultsTab resultsView = new ResultsTab();
+
     @FXML
     private void initialize() {
         createMenuBar();
@@ -40,6 +42,7 @@ public class MainController {
             ApplicationController applicationController) {
         this.applicationController = applicationController;
         examPeriodTab.setApplicationController(applicationController);
+        resultsView.setApplicationController(applicationController);
     }
 
     private void createMenuBar() {
@@ -138,6 +141,7 @@ public class MainController {
         Tab periodTab = new Tab("Exam Period");
         periodTab.setClosable(false);
         examPeriodTab.setStatusSink(this::setStatus);
+        examPeriodTab.setOnScheduleChanged(resultsView::refresh);
         periodTab.setContent(examPeriodTab.getContent());
         periodTab.setOnSelectionChanged(event -> {
             if (periodTab.isSelected()) {
@@ -147,9 +151,12 @@ public class MainController {
 
         Tab resultsTab = new Tab("Results");
         resultsTab.setClosable(false);
-        resultsTab.setContent(
-                new Label("Generated schedules will be displayed here.")
-        );
+        resultsTab.setContent(resultsView.getContent());
+        resultsTab.setOnSelectionChanged(event -> {
+            if (resultsTab.isSelected()) {
+                resultsView.refresh();
+            }
+        });
 
         tabPane.getTabs().addAll(
                 dataTab,
