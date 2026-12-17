@@ -1,7 +1,11 @@
 package com.quizscheduler.ui;
 
 import com.quizscheduler.app.ApplicationController;
+import com.quizscheduler.domain.Classroom;
+import com.quizscheduler.domain.Course;
 import com.quizscheduler.domain.ExamPeriod;
+import com.quizscheduler.domain.GenerationStatus;
+import com.quizscheduler.domain.InputData;
 import com.quizscheduler.domain.ScheduleResult;
 import com.quizscheduler.domain.ValidationResult;
 import javafx.beans.property.ReadOnlyBooleanProperty;
@@ -40,12 +44,17 @@ public class ExamPeriodTab {
     private final Label outcomeLabel = new Label();
     private final Label outcomeDetail = new Label();
     private final Label earlierKeptLabel = new Label(ExamPeriodMessages.EARLIER_SCHEDULE_KEPT);
+    private final Label suggestionLabel = new Label();
+    private final Button useSuggestedButton = new Button("Use suggested days");
+    private final HBox suggestionRow = new HBox(10, suggestionLabel, useSuggestedButton);
 
     private ApplicationController controller;
     private Consumer<String> statusSink = message -> { };
     private Runnable datesAndTimesAction;
     private boolean loading;
     private boolean running;
+    private int runToken;
+    private int suggestedDays;
 
     public ExamPeriodTab() {
         daysField.setPrefColumnCount(5);
@@ -78,7 +87,10 @@ public class ExamPeriodTab {
         outcomeDetail.setWrapText(true);
         earlierKeptLabel.setWrapText(true);
         earlierKeptLabel.setStyle("-fx-font-style: italic;");
-        outcomePanel.getChildren().addAll(outcomeLabel, outcomeDetail, earlierKeptLabel);
+        suggestionLabel.setWrapText(true);
+        suggestionRow.setAlignment(Pos.CENTER_LEFT);
+        useSuggestedButton.setOnAction(event -> useSuggestedDays());
+        outcomePanel.getChildren().addAll(outcomeLabel, outcomeDetail, earlierKeptLabel, suggestionRow);
         outcomePanel.setPadding(new Insets(10));
         outcomePanel.setStyle("-fx-border-color: #d0a000; -fx-background-color: #fff8e1;"
                 + " -fx-border-radius: 4; -fx-background-radius: 4;");
@@ -218,8 +230,81 @@ public class ExamPeriodTab {
         boolean kept = hadSchedule && controller.getState().getSchedule().isPresent();
         earlierKeptLabel.setVisible(kept);
         earlierKeptLabel.setManaged(kept);
+        showSuggestionRow(false);
         outcomePanel.setVisible(true);
         outcomePanel.setManaged(true);
+        if (result.getStatus() == GenerationStatus.NO_SOLUTION) {
+            startSuggestion(slots);
+        }
+    }
+
+    private void startSuggestion(int slots) {
+        ApplicationController current = controller;
+        int token = runToken;
+        Task<ScheduleResult> task = new Task<>() {
+            @Override
+            protected ScheduleResult call() {
+                return current.suggestDays();
+            }
+        };
+        task.setOnSucceeded(event -> {
+            setRunning(false);
+            if (token == runToken) {
+                showSuggestion(task.getValue(), slots);
+            }
+        });
+        task.setOnFailed(event -> {
+            setRunning(false);
+            if (token == runToken) {
+                suggestionLabel.setText(ExamPeriodMessages.noSuggestion(null));
+                useSuggestedButton.setVisible(false);
+            }
+        });
+        setRunning(true);
+        suggestedDays = 0;
+        suggestionLabel.setText(ExamPeriodMessages.LOOKING_FOR_SUGGESTION);
+        useSuggestedButton.setVisible(false);
+        showSuggestionRow(true);
+        Thread thread = new Thread(task, "day-suggestion");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private void showSuggestion(ScheduleResult result, int slots) {
+        if (result.getSuggestedDays().isPresent()) {
+            suggestedDays = result.getSuggestedDays().getAsInt();
+            suggestionLabel.setText(ExamPeriodMessages.suggestion(suggestedDays, slots));
+            useSuggestedButton.setVisible(true);
+        } else if (result.getStatus() == GenerationStatus.NO_SOLUTION) {
+            suggestionLabel.setText(ExamPeriodMessages.noSuggestion(courseLargerThanAllRooms()));
+            useSuggestedButton.setVisible(false);
+        } else {
+            showSuggestionRow(false);
+        }
+    }
+
+    private String courseLargerThanAllRooms() {
+        InputData data = controller.getState().getData();
+        int seats = data.getClassrooms().values().stream().mapToInt(Classroom::getCapacity).sum();
+        return data.getCourses().values().stream()
+                .filter(course -> course.getStudentIds().size() > seats)
+                .map(Course::getCode)
+                .sorted()
+                .findFirst()
+                .orElse(null);
+    }
+
+    private void useSuggestedDays() {
+        if (suggestedDays < 1 || running) {
+            return;
+        }
+        daysField.setText(String.valueOf(suggestedDays));
+        applyPeriod();
+    }
+
+    private void showSuggestionRow(boolean visible) {
+        suggestionRow.setVisible(visible);
+        suggestionRow.setManaged(visible);
     }
 
     private void showFailure(Throwable error) {
@@ -232,11 +317,14 @@ public class ExamPeriodTab {
         outcomeDetail.setManaged(false);
         earlierKeptLabel.setVisible(false);
         earlierKeptLabel.setManaged(false);
+        showSuggestionRow(false);
         outcomePanel.setVisible(true);
         outcomePanel.setManaged(true);
     }
 
     private void hideOutcome() {
+        runToken++;
+        suggestedDays = 0;
         outcomePanel.setVisible(false);
         outcomePanel.setManaged(false);
     }

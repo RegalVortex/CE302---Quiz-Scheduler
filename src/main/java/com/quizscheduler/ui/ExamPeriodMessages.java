@@ -23,7 +23,21 @@ public final class ExamPeriodMessages {
             "An unexpected error occurred during schedule generation. No new schedule was saved;"
                     + " the previous schedule is kept. Please try again.";
 
+    public static final String LOOKING_FOR_SUGGESTION = "Looking for a suggestion...";
+
     private ExamPeriodMessages() {
+    }
+
+    public static String suggestion(int days, int slots) {
+        return "Suggested: " + days + " days with " + slots + " slots per day.";
+    }
+
+    public static String noSuggestion(String courseCode) {
+        if (courseCode == null) {
+            return "No valid number of exam days could be suggested.";
+        }
+        return "No valid number of exam days could be suggested: course " + courseCode
+                + " has more students than all classrooms together.";
     }
 
     public static String success(int days, int slots) {
