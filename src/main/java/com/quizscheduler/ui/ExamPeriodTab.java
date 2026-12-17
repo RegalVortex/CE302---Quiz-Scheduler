@@ -140,7 +140,7 @@ public class ExamPeriodTab {
     }
 
     private void applyPeriod() {
-        if (controller == null) {
+        if (controller == null || running) {
             return;
         }
         OptionalInt days = PeriodInput.parseCount(daysField.getText());
