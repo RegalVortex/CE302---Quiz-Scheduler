@@ -8,10 +8,15 @@ import com.quizscheduler.domain.InputData;
 import com.quizscheduler.domain.RoomAllocation;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.TreeSet;
 
 public final class ResultRows {
+
+    static final Comparator<ResultRow> BY_DAY_AND_SLOT = Comparator.comparingInt(ResultRow::dayIndex)
+            .thenComparingInt(ResultRow::slotIndex)
+            .thenComparing(ResultRow::course);
 
     private ResultRows() {
     }
@@ -29,6 +34,7 @@ public final class ResultRows {
         for (ExamAssignment exam : controller.byStudent(studentId)) {
             rows.add(row(period, exam, exam.roomOf(studentId).orElse("")));
         }
+        rows.sort(BY_DAY_AND_SLOT);
         return rows;
     }
 
@@ -53,6 +59,7 @@ public final class ResultRows {
         for (ExamAssignment exam : controller.byRoom(roomId)) {
             rows.add(row(period, exam, roomId));
         }
+        rows.sort(BY_DAY_AND_SLOT);
         return rows;
     }
 
@@ -74,6 +81,7 @@ public final class ResultRows {
         for (ExamAssignment exam : controller.byDay(dayIndex)) {
             rows.add(row(period, exam, String.join(", ", roomIds(exam))));
         }
+        rows.sort(BY_DAY_AND_SLOT);
         return rows;
     }
 
