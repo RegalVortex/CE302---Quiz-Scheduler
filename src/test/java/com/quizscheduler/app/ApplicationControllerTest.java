@@ -194,7 +194,6 @@ class ApplicationControllerTest {
         Path incompleteCourses = csv("incomplete_courses.csv", "Course\nC1\n");
         assertTrue(app.importFile(InputFileKind.COURSES, incompleteCourses).isValid());
         assertFalse(app.getConsistencyIssues().isValid());
-
         
         app.getState().setSchedule(validResult);
         Path stateFile = dir.resolve("state.ser");
@@ -213,5 +212,53 @@ class ApplicationControllerTest {
         assertTrue(Files.exists(backup));
         assertTrue(new ScheduleStore(backup).load().isPresent(),
                 "The backup should preserve the readable but inconsistent state");
+    }
+
+    @Test
+    void failedRegenerationPreservesPreviousScheduleInMemoryAndOnDisk() throws Exception {
+    
+        SchedulingService controlledScheduler = new SchedulingService() {
+            private int calls = 0;
+
+            @Override
+            public ScheduleResult generate(InputData data, ExamPeriod examPeriod) {
+                calls++;
+                if (calls == 2) {
+                    return new ScheduleResult(GenerationStatus.TIMEOUT,
+                            "Simulated timeout for M-24 regression test");
+                }
+                return super.generate(data, examPeriod);
+            }
+        };
+
+        ApplicationController app = new ApplicationController(
+                new CsvImportService(), new ValidationService(),
+                controlledScheduler, new ScheduleStore(dir.resolve("state.ser")));
+        importSmallExample(app);
+        assertTrue(app.setPeriod(period(1, 2)).isValid());
+
+        ScheduleResult first = app.generate();
+        assertEquals(GenerationStatus.SUCCESS, first.getStatus());
+        Schedule previous = app.getState().getSchedule().orElseThrow();
+        long revision = app.getState().getDataRevision();
+        Path stateFile = dir.resolve("state.ser");
+        byte[] savedBeforeFailure = Files.readAllBytes(stateFile);
+
+        ScheduleResult second = app.generate();
+        assertEquals(GenerationStatus.TIMEOUT, second.getStatus());
+        assertSame(previous, app.getState().getSchedule().orElseThrow(),
+                "M-24: unsuccessful regeneration must preserve the previous schedule");
+        assertEquals(revision, app.getState().getDataRevision(),
+                "A failed generation must not change the input revision");
+        assertArrayEquals(savedBeforeFailure, Files.readAllBytes(stateFile),
+                "A failed generation must not overwrite the saved schedule");
+
+        ApplicationController reopened = controller();
+        reopened.initialize();
+        assertTrue(reopened.getStartupWarning().isEmpty());
+        Schedule restored = reopened.getState().getSchedule().orElseThrow();
+        assertEquals(previous.getAssignments().size(), restored.getAssignments().size());
+        assertTrue(reopened.byCourse("C1").isPresent());
+        assertTrue(reopened.byCourse("C2").isPresent());
     }
 }
