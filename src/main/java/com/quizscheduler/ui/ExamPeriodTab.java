@@ -25,11 +25,6 @@ import java.util.function.Consumer;
 
 public class ExamPeriodTab {
 
-    static final String SCHEDULE_DISCARDED =
-            "The previous schedule was discarded because the input data or exam period changed.";
-    static final String IMPORT_REQUIRED = "Import the classroom file and the attendance lists first.";
-    static final String FIX_CONSISTENCY = "Fix the consistency issues on the Data tab first.";
-
     private final VBox root;
     private final TextField daysField = new TextField();
     private final TextField slotsField = new TextField();
@@ -40,6 +35,10 @@ public class ExamPeriodTab {
     private final Label resultLabel = new Label();
     private final Tooltip generateTooltip = new Tooltip();
     private final ProgressIndicator progress = new ProgressIndicator();
+    private final VBox outcomePanel = new VBox(6);
+    private final Label outcomeLabel = new Label();
+    private final Label outcomeDetail = new Label();
+    private final Label earlierKeptLabel = new Label(ExamPeriodMessages.EARLIER_SCHEDULE_KEPT);
 
     private ApplicationController controller;
     private Consumer<String> statusSink = message -> { };
@@ -71,11 +70,24 @@ public class ExamPeriodTab {
         buttons.setAlignment(Pos.CENTER_LEFT);
 
         resultLabel.setWrapText(true);
+        resultLabel.setStyle("-fx-text-fill: #2e7d32; -fx-font-weight: bold;");
+
+        outcomeLabel.setWrapText(true);
+        outcomeLabel.setStyle("-fx-font-weight: bold;");
+        outcomeDetail.setWrapText(true);
+        earlierKeptLabel.setWrapText(true);
+        earlierKeptLabel.setStyle("-fx-font-style: italic;");
+        outcomePanel.getChildren().addAll(outcomeLabel, outcomeDetail, earlierKeptLabel);
+        outcomePanel.setPadding(new Insets(10));
+        outcomePanel.setStyle("-fx-border-color: #d0a000; -fx-background-color: #fff8e1;"
+                + " -fx-border-radius: 4; -fx-background-radius: 4;");
+        outcomePanel.setMaxWidth(640);
+        hideOutcome();
 
         Label title = new Label("Exam period");
         title.setStyle("-fx-font-size: 15px; -fx-font-weight: bold;");
 
-        root = new VBox(14, title, form, buttons, new Separator(), resultLabel);
+        root = new VBox(14, title, form, buttons, new Separator(), resultLabel, outcomePanel);
         root.setPadding(new Insets(20));
 
         for (TextField field : new TextField[] {daysField, slotsField}) {
@@ -135,12 +147,15 @@ public class ExamPeriodTab {
             statusSink.accept(String.join(" ", result.getErrors()));
             return;
         }
+        resultLabel.setText("");
+        hideOutcome();
         if (hadSchedule) {
-            statusSink.accept(SCHEDULE_DISCARDED);
+            statusSink.accept(ExamPeriodMessages.SCHEDULE_DISCARDED);
         } else {
             statusSink.accept("Exam period set to " + days.getAsInt() + " days × "
                     + slots.getAsInt() + " slots.");
         }
+        updateErrors();
     }
 
     public ReadOnlyBooleanProperty generateDisabledProperty() {
@@ -152,10 +167,15 @@ public class ExamPeriodTab {
     }
 
     public void generate() {
-        if (controller == null || running || generateButton.isDisabled()) {
+        if (controller == null || running) {
+            return;
+        }
+        applyPeriod();
+        if (generateButton.isDisabled()) {
             return;
         }
         ApplicationController current = controller;
+        boolean hadSchedule = controller.getState().getSchedule().isPresent();
         Task<ScheduleResult> task = new Task<>() {
             @Override
             protected ScheduleResult call() {
@@ -164,27 +184,42 @@ public class ExamPeriodTab {
         };
         task.setOnSucceeded(event -> {
             setRunning(false);
-            showResult(task.getValue());
+            showResult(task.getValue(), hadSchedule);
         });
         setRunning(true);
         resultLabel.setText("");
-        statusSink.accept("Generating...");
+        hideOutcome();
+        statusSink.accept(ExamPeriodMessages.GENERATING);
         Thread thread = new Thread(task, "schedule-generation");
         thread.setDaemon(true);
         thread.start();
     }
 
-    private void showResult(ScheduleResult result) {
+    private void showResult(ScheduleResult result, boolean hadSchedule) {
+        ExamPeriod period = controller.getState().getPeriod().orElse(null);
+        int days = period == null ? 0 : period.totalDays();
+        int slots = period == null ? 0 : period.slotsPerDay();
+        String text = ExamPeriodMessages.outcome(result.getStatus(), days, slots);
+        statusSink.accept(text);
         if (result.isSuccess()) {
-            ExamPeriod period = controller.getState().getPeriod().orElseThrow();
-            String text = "Schedule generated for " + period.totalDays() + " days × "
-                    + period.slotsPerDay() + " slots.";
             resultLabel.setText(text);
-            statusSink.accept(text);
-        } else {
-            resultLabel.setText(result.getMessage());
-            statusSink.accept(result.getMessage());
+            return;
         }
+        outcomeLabel.setText(text);
+        String detail = result.getMessage();
+        outcomeDetail.setText(detail == null ? "" : detail);
+        outcomeDetail.setVisible(detail != null && !detail.isBlank());
+        outcomeDetail.setManaged(outcomeDetail.isVisible());
+        boolean kept = hadSchedule && controller.getState().getSchedule().isPresent();
+        earlierKeptLabel.setVisible(kept);
+        earlierKeptLabel.setManaged(kept);
+        outcomePanel.setVisible(true);
+        outcomePanel.setManaged(true);
+    }
+
+    private void hideOutcome() {
+        outcomePanel.setVisible(false);
+        outcomePanel.setManaged(false);
     }
 
     private void setRunning(boolean value) {
@@ -223,10 +258,10 @@ public class ExamPeriodTab {
             return "The application is still starting.";
         }
         if (!controller.getState().getData().hasRequiredFiles()) {
-            return IMPORT_REQUIRED;
+            return ExamPeriodMessages.IMPORT_REQUIRED;
         }
         if (!controller.getConsistencyIssues().isValid()) {
-            return FIX_CONSISTENCY;
+            return ExamPeriodMessages.FIX_CONSISTENCY;
         }
         if (!fieldsValid || controller.getState().getPeriod().isEmpty()) {
             return "Enter a valid number of days and time slots per day.";
