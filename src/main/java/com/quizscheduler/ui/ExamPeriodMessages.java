@@ -17,6 +17,11 @@ public final class ExamPeriodMessages {
             "The exam period is not valid. Check Days and Slots on the Exam Period tab.";
     public static final String EARLIER_SCHEDULE_KEPT =
             "The new search gave no schedule. The previous schedule is still available.";
+    public static final String NOT_SAVED =
+            "Changes could not be saved. They will be lost when the application is closed.";
+    public static final String INTERNAL_ERROR =
+            "An unexpected error occurred during schedule generation. No new schedule was saved;"
+                    + " the previous schedule is kept. Please try again.";
 
     private ExamPeriodMessages() {
     }

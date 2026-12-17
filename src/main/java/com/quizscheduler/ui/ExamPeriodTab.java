@@ -19,6 +19,7 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
+import java.io.UncheckedIOException;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.Consumer;
@@ -186,6 +187,10 @@ public class ExamPeriodTab {
             setRunning(false);
             showResult(task.getValue(), hadSchedule);
         });
+        task.setOnFailed(event -> {
+            setRunning(false);
+            showFailure(task.getException());
+        });
         setRunning(true);
         resultLabel.setText("");
         hideOutcome();
@@ -213,6 +218,20 @@ public class ExamPeriodTab {
         boolean kept = hadSchedule && controller.getState().getSchedule().isPresent();
         earlierKeptLabel.setVisible(kept);
         earlierKeptLabel.setManaged(kept);
+        outcomePanel.setVisible(true);
+        outcomePanel.setManaged(true);
+    }
+
+    private void showFailure(Throwable error) {
+        String text = error instanceof UncheckedIOException
+                ? ExamPeriodMessages.NOT_SAVED
+                : ExamPeriodMessages.INTERNAL_ERROR;
+        statusSink.accept(text);
+        outcomeLabel.setText(text);
+        outcomeDetail.setVisible(false);
+        outcomeDetail.setManaged(false);
+        earlierKeptLabel.setVisible(false);
+        earlierKeptLabel.setManaged(false);
         outcomePanel.setVisible(true);
         outcomePanel.setManaged(true);
     }
