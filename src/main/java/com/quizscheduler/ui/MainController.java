@@ -11,6 +11,7 @@ import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.application.Platform;
@@ -26,6 +27,8 @@ public class MainController {
 
     private HelpWindow helpWindow;
 
+    private final ExamPeriodTab examPeriodTab = new ExamPeriodTab();
+
     @FXML
     private void initialize() {
         createMenuBar();
@@ -36,6 +39,7 @@ public class MainController {
     public void setApplicationController(
             ApplicationController applicationController) {
         this.applicationController = applicationController;
+        examPeriodTab.setApplicationController(applicationController);
     }
 
     private void createMenuBar() {
@@ -87,8 +91,11 @@ public class MainController {
         MenuItem generateItem =
                 new MenuItem("Generate Schedule");
 
-        generateItem.setOnAction(event ->
-                setStatus("Schedule generation is not connected yet."));
+        generateItem.setAccelerator(
+                new KeyCodeCombination(KeyCode.G, KeyCombination.SHORTCUT_DOWN)
+        );
+        generateItem.disableProperty().bind(examPeriodTab.generateDisabledProperty());
+        generateItem.setOnAction(event -> examPeriodTab.generate());
 
         scheduleMenu.getItems().add(generateItem);
 
@@ -128,11 +135,15 @@ public class MainController {
                 new Label("Input files will be managed here.")
         );
 
-        Tab examPeriodTab = new Tab("Exam Period");
-        examPeriodTab.setClosable(false);
-        examPeriodTab.setContent(
-                new Label("Exam period settings will be managed here.")
-        );
+        Tab periodTab = new Tab("Exam Period");
+        periodTab.setClosable(false);
+        examPeriodTab.setStatusSink(this::setStatus);
+        periodTab.setContent(examPeriodTab.getContent());
+        periodTab.setOnSelectionChanged(event -> {
+            if (periodTab.isSelected()) {
+                examPeriodTab.refresh();
+            }
+        });
 
         Tab resultsTab = new Tab("Results");
         resultsTab.setClosable(false);
@@ -142,7 +153,7 @@ public class MainController {
 
         tabPane.getTabs().addAll(
                 dataTab,
-                examPeriodTab,
+                periodTab,
                 resultsTab
         );
 
