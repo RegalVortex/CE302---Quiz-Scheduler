@@ -182,4 +182,36 @@ class ApplicationControllerTest {
         assertEquals(corruptedContent, Files.readString(dir.resolve("state.ser.bak.1")));
         assertFalse(Files.exists(stateFile));
     }
+
+    @Test
+    void inconsistentSavedScheduleIsBackedUpAndRejectedWithM14() throws Exception {
+        ApplicationController app = controller();
+        importSmallExample(app);
+        assertTrue(app.setPeriod(period(1, 2)).isValid());
+        ScheduleResult validResult = app.generate();
+        assertEquals(GenerationStatus.SUCCESS, validResult.getStatus());
+        
+        Path incompleteCourses = csv("incomplete_courses.csv", "Course\nC1\n");
+        assertTrue(app.importFile(InputFileKind.COURSES, incompleteCourses).isValid());
+        assertFalse(app.getConsistencyIssues().isValid());
+
+        
+        app.getState().setSchedule(validResult);
+        Path stateFile = dir.resolve("state.ser");
+        new ScheduleStore(stateFile).save(app.getState());
+        assertTrue(new ScheduleStore(stateFile).load().isPresent());
+
+        ApplicationController reopened = controller();
+        reopened.initialize();
+
+        assertTrue(reopened.getState().getSchedule().isEmpty());
+        assertTrue(reopened.getState().getPeriod().isEmpty());
+        assertTrue(reopened.getState().getData().getCourses().isEmpty());
+        assertTrue(reopened.getStartupWarning().orElseThrow().contains("M-14"));
+        assertFalse(Files.exists(stateFile));
+        Path backup = dir.resolve("state.ser.bak");
+        assertTrue(Files.exists(backup));
+        assertTrue(new ScheduleStore(backup).load().isPresent(),
+                "The backup should preserve the readable but inconsistent state");
+    }
 }
