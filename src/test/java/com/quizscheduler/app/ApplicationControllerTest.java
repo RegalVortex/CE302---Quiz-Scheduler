@@ -1,0 +1,150 @@
+package com.quizscheduler.app;
+
+import com.quizscheduler.data.CsvImportService;
+import com.quizscheduler.data.ScheduleStore;
+import com.quizscheduler.domain.*;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ApplicationControllerTest {
+    @TempDir Path dir;
+
+    private ApplicationController controller() {
+        return new ApplicationController(new CsvImportService(), new ValidationService(),
+                new SchedulingService(), new ScheduleStore(dir.resolve("state.ser")));
+    }
+
+    private Path csv(String name, String content) throws IOException {
+        return Files.writeString(dir.resolve(name), content);
+    }
+
+    private ExamPeriod period(int days, int slots) {
+        List<ExamDay> list = new ArrayList<>();
+        for (int d = 1; d <= days; d++) {
+            List<TimeSlot> timeSlots = new ArrayList<>();
+            for (int s = 1; s <= slots; s++) timeSlots.add(new TimeSlot(s));
+            list.add(new ExamDay(d, timeSlots));
+        }
+        return new ExamPeriod(list);
+    }
+
+    private void importSmallExample(ApplicationController app) throws IOException {
+        Path rooms = csv("rooms.csv", "ClassroomID;Capacity\nR1;4\n");
+        Path attendance = csv("attendance.csv", "C1\n[S1,S2]\n\nC2\n[S3]\n");
+        assertTrue(app.importFile(InputFileKind.CLASSROOMS, rooms).isValid());
+        assertTrue(app.importFile(InputFileKind.ATTENDANCE, attendance).isValid());
+    }
+
+    @Test
+    void initializesEmptyWhenNoStateFileExists() {
+        ApplicationController app = controller();
+        app.initialize();
+        assertTrue(app.getState().getSchedule().isEmpty());
+        assertTrue(app.getState().getPeriod().isEmpty());
+        assertTrue(app.getStartupWarning().isEmpty());
+    }
+
+    @Test
+    void rejectsGenerateWhenRequiredFilesAreMissing() {
+        ApplicationController app = controller();
+        assertEquals(GenerationStatus.INVALID_INPUT, app.generate().getStatus());
+        assertTrue(app.getState().getSchedule().isEmpty());
+    }
+
+    @Test
+    void importsPeriodGeneratesAndSupportsAllFourQueries() throws Exception {
+        ApplicationController app = controller();
+        importSmallExample(app);
+        assertTrue(app.setPeriod(period(1, 2)).isValid());
+        ScheduleResult result = app.generate();
+        assertEquals(GenerationStatus.SUCCESS, result.getStatus(), result.getMessage());
+        assertEquals(2, result.getSchedule().orElseThrow().getAssignments().size());
+        assertEquals(1, app.byStudent("S1").size());
+        assertTrue(app.byCourse("C1").isPresent());
+        assertEquals(2, app.byRoom("R1").size());
+        assertEquals(2, app.byDay(1).size());
+        assertTrue(Files.exists(dir.resolve("state.ser")));
+    }
+
+    @Test
+    void reimportInvalidatesPreviousScheduleAndPersistsChange() throws Exception {
+        ApplicationController app = controller();
+        importSmallExample(app);
+        assertTrue(app.setPeriod(period(1, 2)).isValid());
+        assertEquals(GenerationStatus.SUCCESS, app.generate().getStatus());
+        long revision = app.getState().getDataRevision();
+        Path changedRooms = csv("rooms2.csv", "ClassroomID;Capacity\nR1;8\n");
+        assertTrue(app.importFile(InputFileKind.CLASSROOMS, changedRooms).isValid());
+        assertTrue(app.getState().getSchedule().isEmpty());
+        assertTrue(app.getState().getDataRevision() > revision);
+        ApplicationController reopened = controller();
+        reopened.initialize();
+        assertTrue(reopened.getState().getSchedule().isEmpty());
+        assertEquals(8, reopened.getState().getData().getClassroom("R1").orElseThrow().getCapacity());
+    }
+
+    @Test
+    void malformedImportDoesNotReplacePreviousDataOrSchedule() throws Exception {
+        ApplicationController app = controller();
+        importSmallExample(app);
+        app.setPeriod(period(1, 2));
+        assertEquals(GenerationStatus.SUCCESS, app.generate().getStatus());
+        long revision = app.getState().getDataRevision();
+        Path bad = csv("bad.csv", "ClassroomID;Capacity\nR1;-10\n");
+        assertFalse(app.importFile(InputFileKind.CLASSROOMS, bad).isValid());
+        assertEquals(revision, app.getState().getDataRevision());
+        assertTrue(app.getState().getSchedule().isPresent());
+    }
+
+    @Test
+    void periodChangeInvalidatesScheduleAndIsSaved() throws Exception {
+        ApplicationController app = controller();
+        importSmallExample(app);
+        app.setPeriod(period(1, 2));
+        assertEquals(GenerationStatus.SUCCESS, app.generate().getStatus());
+        assertTrue(app.setPeriod(period(2, 2)).isValid());
+        assertTrue(app.getState().getSchedule().isEmpty());
+        ApplicationController reopened = controller();
+        reopened.initialize();
+        assertEquals(2, reopened.getState().getPeriod().orElseThrow().totalDays());
+        assertTrue(reopened.getState().getSchedule().isEmpty());
+    }
+
+    @Test
+    void reportsCrossFileMismatchButKeepsValidIndividualImport() throws Exception {
+        ApplicationController app = controller();
+        importSmallExample(app);
+        Path courses = csv("courses.csv", "Course\nC1\n");
+        assertTrue(app.importFile(InputFileKind.COURSES, courses).isValid());
+        assertFalse(app.getConsistencyIssues().isValid());
+        app.setPeriod(period(1, 2));
+        assertEquals(GenerationStatus.INVALID_INPUT, app.generate().getStatus());
+        assertTrue(app.getState().getData().hasFile(InputFileKind.COURSES));
+    }
+
+    @Test
+    void suggestionIsAttachedOnlyFollowingProvenNoSolution() throws Exception {
+        ApplicationController app = controller();
+        Path rooms = csv("rooms.csv", "ClassroomID;Capacity\nR1;2\n");
+        Path attendance = csv("attendance.csv",
+                "C1\n[S1]\n\nC2\n[S2]\n\nC3\n[S3]\n");
+        app.importFile(InputFileKind.CLASSROOMS, rooms);
+        app.importFile(InputFileKind.ATTENDANCE, attendance);
+        app.setPeriod(period(1, 2));
+        ScheduleResult result = app.generate();
+        assertEquals(GenerationStatus.NO_SOLUTION, result.getStatus());
+        ScheduleResult withDays = app.suggestDays();
+        assertEquals(GenerationStatus.NO_SOLUTION, withDays.getStatus());
+        assertTrue(withDays.getSuggestedDays().isPresent());
+        assertTrue(withDays.getSuggestedDays().getAsInt() >= 2);
+        assertTrue(app.getState().getSchedule().isEmpty());
+    }
+}
