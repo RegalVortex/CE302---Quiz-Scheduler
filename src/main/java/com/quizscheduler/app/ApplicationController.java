@@ -8,7 +8,6 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -61,7 +60,16 @@ public final class ApplicationController {
             if (Files.exists(file)) {
                 try {
                     Path backup = file.resolveSibling(file.getFileName() + ".bak");
-                    Files.move(file, backup, StandardCopyOption.REPLACE_EXISTING);
+                    
+                    int counter = 1;
+
+                    while (Files.exists(backup)) {
+                        backup = file.resolveSibling(
+                            file.getFileName() + ".bak." + counter
+                        );
+                        counter++;
+                    }
+                    Files.move(file, backup);
                 } catch (IOException backupFailure) {
                     startupWarning += " Could not preserve the damaged file: " + backupFailure.getMessage();
                 }
