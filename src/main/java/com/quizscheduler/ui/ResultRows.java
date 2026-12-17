@@ -2,6 +2,7 @@ package com.quizscheduler.ui;
 
 import com.quizscheduler.app.ApplicationController;
 import com.quizscheduler.domain.ExamAssignment;
+import com.quizscheduler.domain.ExamDay;
 import com.quizscheduler.domain.ExamPeriod;
 import com.quizscheduler.domain.InputData;
 import com.quizscheduler.domain.RoomAllocation;
@@ -61,8 +62,8 @@ public final class ResultRows {
         if (period == null) {
             return choices;
         }
-        for (int i = 0; i < period.totalDays(); i++) {
-            choices.add(new DayChoice(i, ResultLabels.day(period, i + 1)));
+        for (ExamDay day : period.getDays()) {
+            choices.add(new DayChoice(day.getDayIndex(), ResultLabels.day(period, day.getDayIndex())));
         }
         return choices;
     }
