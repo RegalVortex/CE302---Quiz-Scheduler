@@ -9,6 +9,8 @@ import java.util.Locale;
 
 public class StudentView extends ResultView<String> {
 
+    public static final String NO_EXAMS = "This student is not registered for any course.";
+
     private final ObservableList<String> allIds = FXCollections.observableArrayList();
     private final FilteredList<String> filteredIds = new FilteredList<>(allIds);
 
@@ -42,6 +44,11 @@ public class StudentView extends ResultView<String> {
     @Override
     protected List<String> choices() {
         return ResultRows.studentIds(controller);
+    }
+
+    @Override
+    protected String emptyMessage(String studentId) {
+        return allIds.contains(studentId) ? NO_EXAMS : null;
     }
 
     @Override

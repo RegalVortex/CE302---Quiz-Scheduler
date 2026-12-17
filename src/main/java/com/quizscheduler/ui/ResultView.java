@@ -82,8 +82,13 @@ public abstract class ResultView<T> {
             showMessage(null);
             return;
         }
-        table.getItems().setAll(rows(value));
-        showMessage(null);
+        List<ResultRow> rows = rows(value);
+        table.getItems().setAll(rows);
+        showMessage(rows.isEmpty() ? emptyMessage(value) : null);
+    }
+
+    protected String emptyMessage(T value) {
+        return null;
     }
 
     protected void showMessage(String text) {
