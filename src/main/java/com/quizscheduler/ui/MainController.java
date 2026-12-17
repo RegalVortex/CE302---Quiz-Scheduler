@@ -26,6 +26,8 @@ public class MainController {
 
     private HelpWindow helpWindow;
 
+    private final ExamPeriodTab examPeriodTab = new ExamPeriodTab();
+
     @FXML
     private void initialize() {
         createMenuBar();
@@ -36,6 +38,7 @@ public class MainController {
     public void setApplicationController(
             ApplicationController applicationController) {
         this.applicationController = applicationController;
+        examPeriodTab.setApplicationController(applicationController);
     }
 
     private void createMenuBar() {
@@ -128,11 +131,10 @@ public class MainController {
                 new Label("Input files will be managed here.")
         );
 
-        Tab examPeriodTab = new Tab("Exam Period");
-        examPeriodTab.setClosable(false);
-        examPeriodTab.setContent(
-                new Label("Exam period settings will be managed here.")
-        );
+        Tab periodTab = new Tab("Exam Period");
+        periodTab.setClosable(false);
+        examPeriodTab.setStatusSink(this::setStatus);
+        periodTab.setContent(examPeriodTab.getContent());
 
         Tab resultsTab = new Tab("Results");
         resultsTab.setClosable(false);
@@ -142,7 +144,7 @@ public class MainController {
 
         tabPane.getTabs().addAll(
                 dataTab,
-                examPeriodTab,
+                periodTab,
                 resultsTab
         );
 
