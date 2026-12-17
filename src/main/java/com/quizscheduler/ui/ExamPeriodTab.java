@@ -21,6 +21,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 import java.io.UncheckedIOException;
@@ -71,12 +72,13 @@ public class ExamPeriodTab {
         datesButton.setOnAction(event -> openDatesAndTimes());
         generateButton.setDisable(true);
         generateButton.setOnAction(event -> generate());
-        Tooltip.install(generateButton, generateTooltip);
+        StackPane generateHolder = new StackPane(generateButton);
+        Tooltip.install(generateHolder, generateTooltip);
 
         progress.setPrefSize(22, 22);
         progress.setVisible(false);
 
-        HBox buttons = new HBox(10, datesButton, generateButton, progress);
+        HBox buttons = new HBox(10, datesButton, generateHolder, progress);
         buttons.setAlignment(Pos.CENTER_LEFT);
 
         resultLabel.setWrapText(true);
