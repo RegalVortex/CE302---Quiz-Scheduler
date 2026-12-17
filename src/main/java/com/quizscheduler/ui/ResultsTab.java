@@ -1,5 +1,60 @@
 package com.quizscheduler.ui;
 
+import com.quizscheduler.app.ApplicationController;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+
 public class ResultsTab {
 
+    public static final String NO_SCHEDULE = "No current schedule. Import data and generate one.";
+
+    private final TabPane tabs = new TabPane();
+    private final Label emptyLabel = new Label(NO_SCHEDULE);
+    private final VBox root;
+
+    private ApplicationController controller;
+
+    public ResultsTab() {
+        tabs.getTabs().addAll(
+                subTab("Student", new VBox()),
+                subTab("Course", new VBox()),
+                subTab("Classroom", new VBox()),
+                subTab("Day", new VBox())
+        );
+        VBox.setVgrow(tabs, Priority.ALWAYS);
+
+        emptyLabel.setWrapText(true);
+        emptyLabel.setStyle("-fx-font-style: italic;");
+
+        root = new VBox(10, emptyLabel, tabs);
+        root.setPadding(new Insets(12));
+        refresh();
+    }
+
+    public Node getContent() {
+        return root;
+    }
+
+    public void setApplicationController(ApplicationController controller) {
+        this.controller = controller;
+        refresh();
+    }
+
+    public void refresh() {
+        boolean hasSchedule = controller != null && controller.getState().getSchedule().isPresent();
+        emptyLabel.setVisible(!hasSchedule);
+        emptyLabel.setManaged(!hasSchedule);
+        tabs.setDisable(!hasSchedule);
+    }
+
+    private static Tab subTab(String title, Node content) {
+        Tab tab = new Tab(title, content);
+        tab.setClosable(false);
+        return tab;
+    }
 }
