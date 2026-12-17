@@ -82,6 +82,14 @@ public final class ApplicationController {
             InputData data = candidate.getData();
             if (data == null || candidate.getImportedSources() == null
                     || candidate.getDataRevision() < 0) return false;
+            if (candidate.getSchedule().isPresent()) {
+                if (!validator.validateFiles(data).isValid()) {
+                    return false;
+                }
+                if (!validator.checkCrossFile(data).isValid()) {
+                    return false;
+                }
+            }
             for (Map.Entry<String, Classroom> e : data.getClassrooms().entrySet()) {
                 if (e.getValue() == null || !e.getKey().equals(e.getValue().getRoomId())) return false;
             }
