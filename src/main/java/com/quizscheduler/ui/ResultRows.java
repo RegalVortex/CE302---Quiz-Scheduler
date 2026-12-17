@@ -42,6 +42,19 @@ public final class ResultRows {
                 .orElseGet(List::of);
     }
 
+    public static List<String> classroomIds(ApplicationController controller) {
+        return new ArrayList<>(new TreeSet<>(controller.getState().getData().getClassrooms().keySet()));
+    }
+
+    public static List<ResultRow> forClassroom(ApplicationController controller, String roomId) {
+        ExamPeriod period = period(controller);
+        List<ResultRow> rows = new ArrayList<>();
+        for (ExamAssignment exam : controller.byRoom(roomId)) {
+            rows.add(row(period, exam, roomId));
+        }
+        return rows;
+    }
+
     static List<String> roomIds(ExamAssignment exam) {
         List<String> ids = new ArrayList<>();
         for (RoomAllocation allocation : exam.getAllocations()) {
