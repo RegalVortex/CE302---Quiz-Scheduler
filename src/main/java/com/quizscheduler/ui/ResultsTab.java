@@ -9,10 +9,14 @@ import javafx.scene.control.TabPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
+import java.util.List;
+
 public class ResultsTab {
 
     public static final String NO_SCHEDULE = "No current schedule. Import data and generate one.";
 
+    private final StudentView studentView = new StudentView();
+    private final List<ResultView<?>> views = List.of(studentView);
     private final TabPane tabs = new TabPane();
     private final Label emptyLabel = new Label(NO_SCHEDULE);
     private final VBox root;
@@ -21,7 +25,7 @@ public class ResultsTab {
 
     public ResultsTab() {
         tabs.getTabs().addAll(
-                subTab("Student", new VBox()),
+                subTab("Student", studentView.getContent()),
                 subTab("Course", new VBox()),
                 subTab("Classroom", new VBox()),
                 subTab("Day", new VBox())
@@ -42,6 +46,9 @@ public class ResultsTab {
 
     public void setApplicationController(ApplicationController controller) {
         this.controller = controller;
+        for (ResultView<?> view : views) {
+            view.setApplicationController(controller);
+        }
         refresh();
     }
 
@@ -50,6 +57,13 @@ public class ResultsTab {
         emptyLabel.setVisible(!hasSchedule);
         emptyLabel.setManaged(!hasSchedule);
         tabs.setDisable(!hasSchedule);
+        for (ResultView<?> view : views) {
+            if (hasSchedule) {
+                view.refresh();
+            } else {
+                view.clear();
+            }
+        }
     }
 
     private static Tab subTab(String title, Node content) {
