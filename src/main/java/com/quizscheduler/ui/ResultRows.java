@@ -4,6 +4,7 @@ import com.quizscheduler.app.ApplicationController;
 import com.quizscheduler.domain.ExamAssignment;
 import com.quizscheduler.domain.ExamPeriod;
 import com.quizscheduler.domain.InputData;
+import com.quizscheduler.domain.RoomAllocation;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +29,25 @@ public final class ResultRows {
             rows.add(row(period, exam, exam.roomOf(studentId).orElse("")));
         }
         return rows;
+    }
+
+    public static List<String> courseCodes(ApplicationController controller) {
+        return new ArrayList<>(new TreeSet<>(controller.getState().getData().getCourses().keySet()));
+    }
+
+    public static List<ResultRow> forCourse(ApplicationController controller, String courseCode) {
+        ExamPeriod period = period(controller);
+        return controller.byCourse(courseCode)
+                .map(exam -> List.of(row(period, exam, String.join(", ", roomIds(exam)))))
+                .orElseGet(List::of);
+    }
+
+    static List<String> roomIds(ExamAssignment exam) {
+        List<String> ids = new ArrayList<>();
+        for (RoomAllocation allocation : exam.getAllocations()) {
+            ids.add(allocation.getRoomId());
+        }
+        return ids;
     }
 
     static ResultRow row(ExamPeriod period, ExamAssignment exam, String classrooms) {

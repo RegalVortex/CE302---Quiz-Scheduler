@@ -16,7 +16,8 @@ public class ResultsTab {
     public static final String NO_SCHEDULE = "No current schedule. Import data and generate one.";
 
     private final StudentView studentView = new StudentView();
-    private final List<ResultView<?>> views = List.of(studentView);
+    private final CourseView courseView = new CourseView();
+    private final List<ResultView<?>> views = List.of(studentView, courseView);
     private final TabPane tabs = new TabPane();
     private final Label emptyLabel = new Label(NO_SCHEDULE);
     private final VBox root;
@@ -26,7 +27,7 @@ public class ResultsTab {
     public ResultsTab() {
         tabs.getTabs().addAll(
                 subTab("Student", studentView.getContent()),
-                subTab("Course", new VBox()),
+                subTab("Course", courseView.getContent()),
                 subTab("Classroom", new VBox()),
                 subTab("Day", new VBox())
         );
