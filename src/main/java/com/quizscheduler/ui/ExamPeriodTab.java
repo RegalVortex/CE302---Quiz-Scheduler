@@ -5,11 +5,13 @@ import com.quizscheduler.domain.ExamPeriod;
 import com.quizscheduler.domain.ScheduleResult;
 import com.quizscheduler.domain.ValidationResult;
 import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.Separator;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
@@ -37,11 +39,13 @@ public class ExamPeriodTab {
     private final Button generateButton = new Button("Generate");
     private final Label resultLabel = new Label();
     private final Tooltip generateTooltip = new Tooltip();
+    private final ProgressIndicator progress = new ProgressIndicator();
 
     private ApplicationController controller;
     private Consumer<String> statusSink = message -> { };
     private Runnable datesAndTimesAction;
     private boolean loading;
+    private boolean running;
 
     public ExamPeriodTab() {
         daysField.setPrefColumnCount(5);
@@ -60,7 +64,10 @@ public class ExamPeriodTab {
         generateButton.setOnAction(event -> generate());
         Tooltip.install(generateButton, generateTooltip);
 
-        HBox buttons = new HBox(10, datesButton, generateButton);
+        progress.setPrefSize(22, 22);
+        progress.setVisible(false);
+
+        HBox buttons = new HBox(10, datesButton, generateButton, progress);
         buttons.setAlignment(Pos.CENTER_LEFT);
 
         resultLabel.setWrapText(true);
@@ -141,10 +148,29 @@ public class ExamPeriodTab {
     }
 
     public void generate() {
-        if (controller == null || generateButton.isDisabled()) {
+        if (controller == null || running || generateButton.isDisabled()) {
             return;
         }
-        ScheduleResult result = controller.generate();
+        ApplicationController current = controller;
+        Task<ScheduleResult> task = new Task<>() {
+            @Override
+            protected ScheduleResult call() {
+                return current.generate();
+            }
+        };
+        task.setOnSucceeded(event -> {
+            setRunning(false);
+            showResult(task.getValue());
+        });
+        setRunning(true);
+        resultLabel.setText("");
+        statusSink.accept("Generating...");
+        Thread thread = new Thread(task, "schedule-generation");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private void showResult(ScheduleResult result) {
         if (result.isSuccess()) {
             ExamPeriod period = controller.getState().getPeriod().orElseThrow();
             String text = "Schedule generated for " + period.totalDays() + " days × "
@@ -155,6 +181,13 @@ public class ExamPeriodTab {
             resultLabel.setText(result.getMessage());
             statusSink.accept(result.getMessage());
         }
+    }
+
+    private void setRunning(boolean value) {
+        running = value;
+        progress.setVisible(value);
+        daysField.setDisable(value);
+        slotsField.setDisable(value);
         updateErrors();
     }
 
@@ -171,13 +204,13 @@ public class ExamPeriodTab {
         boolean slotsValid = PeriodInput.parseCount(slotsField.getText()).isPresent();
         showError(daysError, !daysField.getText().isBlank() && !daysValid, PeriodInput.DAYS_ERROR);
         showError(slotsError, !slotsField.getText().isBlank() && !slotsValid, PeriodInput.SLOTS_ERROR);
-        datesButton.setDisable(!(daysValid && slotsValid));
+        datesButton.setDisable(running || !(daysValid && slotsValid));
         updateGenerateState(daysValid && slotsValid);
     }
 
     private void updateGenerateState(boolean fieldsValid) {
         String reason = generateBlockedReason(fieldsValid);
-        generateButton.setDisable(reason != null);
+        generateButton.setDisable(running || reason != null);
         generateTooltip.setText(reason == null ? "Generate a schedule (Ctrl+G)" : reason);
     }
 
