@@ -55,6 +55,27 @@ public final class ResultRows {
         return rows;
     }
 
+    public static List<DayChoice> dayChoices(ApplicationController controller) {
+        ExamPeriod period = period(controller);
+        List<DayChoice> choices = new ArrayList<>();
+        if (period == null) {
+            return choices;
+        }
+        for (int i = 0; i < period.totalDays(); i++) {
+            choices.add(new DayChoice(i, ResultLabels.day(period, i + 1)));
+        }
+        return choices;
+    }
+
+    public static List<ResultRow> forDay(ApplicationController controller, int dayIndex) {
+        ExamPeriod period = period(controller);
+        List<ResultRow> rows = new ArrayList<>();
+        for (ExamAssignment exam : controller.byDay(dayIndex)) {
+            rows.add(row(period, exam, String.join(", ", roomIds(exam))));
+        }
+        return rows;
+    }
+
     static List<String> roomIds(ExamAssignment exam) {
         List<String> ids = new ArrayList<>();
         for (RoomAllocation allocation : exam.getAllocations()) {

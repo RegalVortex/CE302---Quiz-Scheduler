@@ -18,7 +18,8 @@ public class ResultsTab {
     private final StudentView studentView = new StudentView();
     private final CourseView courseView = new CourseView();
     private final ClassroomView classroomView = new ClassroomView();
-    private final List<ResultView<?>> views = List.of(studentView, courseView, classroomView);
+    private final DayView dayView = new DayView();
+    private final List<ResultView<?>> views = List.of(studentView, courseView, classroomView, dayView);
     private final TabPane tabs = new TabPane();
     private final Label emptyLabel = new Label(NO_SCHEDULE);
     private final VBox root;
@@ -30,7 +31,7 @@ public class ResultsTab {
                 subTab("Student", studentView.getContent()),
                 subTab("Course", courseView.getContent()),
                 subTab("Classroom", classroomView.getContent()),
-                subTab("Day", new VBox())
+                subTab("Day", dayView.getContent())
         );
         VBox.setVgrow(tabs, Priority.ALWAYS);
 
