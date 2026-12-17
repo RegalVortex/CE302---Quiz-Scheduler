@@ -24,6 +24,8 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
+import javafx.util.Duration;
+
 import java.io.UncheckedIOException;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -73,6 +75,7 @@ public class ExamPeriodTab {
         generateButton.setDisable(true);
         generateButton.setOnAction(event -> generate());
         StackPane generateHolder = new StackPane(generateButton);
+        generateTooltip.setShowDelay(Duration.millis(200));
         Tooltip.install(generateHolder, generateTooltip);
 
         progress.setPrefSize(22, 22);
