@@ -78,8 +78,15 @@ public class ExamPeriodTab {
         root = new VBox(14, title, form, buttons, new Separator(), resultLabel);
         root.setPadding(new Insets(20));
 
-        daysField.textProperty().addListener((observable, oldText, newText) -> onFieldChanged());
-        slotsField.textProperty().addListener((observable, oldText, newText) -> onFieldChanged());
+        for (TextField field : new TextField[] {daysField, slotsField}) {
+            field.textProperty().addListener((observable, oldText, newText) -> updateErrors());
+            field.setOnAction(event -> applyPeriod());
+            field.focusedProperty().addListener((observable, wasFocused, focused) -> {
+                if (!focused && !loading) {
+                    applyPeriod();
+                }
+            });
+        }
         updateErrors();
     }
 
@@ -105,13 +112,6 @@ public class ExamPeriodTab {
             loading = false;
         }
         updateErrors();
-    }
-
-    private void onFieldChanged() {
-        updateErrors();
-        if (!loading) {
-            applyPeriod();
-        }
     }
 
     private void applyPeriod() {
