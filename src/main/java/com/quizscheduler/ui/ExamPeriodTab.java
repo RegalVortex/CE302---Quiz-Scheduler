@@ -2,7 +2,9 @@ package com.quizscheduler.ui;
 
 import com.quizscheduler.app.ApplicationController;
 import com.quizscheduler.domain.ExamPeriod;
+import com.quizscheduler.domain.ScheduleResult;
 import com.quizscheduler.domain.ValidationResult;
+import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -10,6 +12,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Separator;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
@@ -22,6 +25,8 @@ public class ExamPeriodTab {
 
     static final String SCHEDULE_DISCARDED =
             "The previous schedule was discarded because the input data or exam period changed.";
+    static final String IMPORT_REQUIRED = "Import the classroom file and the attendance lists first.";
+    static final String FIX_CONSISTENCY = "Fix the consistency issues on the Data tab first.";
 
     private final VBox root;
     private final TextField daysField = new TextField();
@@ -31,6 +36,7 @@ public class ExamPeriodTab {
     private final Button datesButton = new Button("Dates and Times...");
     private final Button generateButton = new Button("Generate");
     private final Label resultLabel = new Label();
+    private final Tooltip generateTooltip = new Tooltip();
 
     private ApplicationController controller;
     private Consumer<String> statusSink = message -> { };
@@ -51,7 +57,8 @@ public class ExamPeriodTab {
 
         datesButton.setOnAction(event -> openDatesAndTimes());
         generateButton.setDisable(true);
-        generateButton.setDefaultButton(false);
+        generateButton.setOnAction(event -> generate());
+        Tooltip.install(generateButton, generateTooltip);
 
         HBox buttons = new HBox(10, datesButton, generateButton);
         buttons.setAlignment(Pos.CENTER_LEFT);
@@ -125,6 +132,32 @@ public class ExamPeriodTab {
         }
     }
 
+    public ReadOnlyBooleanProperty generateDisabledProperty() {
+        return generateButton.disableProperty();
+    }
+
+    public void refresh() {
+        updateErrors();
+    }
+
+    public void generate() {
+        if (controller == null || generateButton.isDisabled()) {
+            return;
+        }
+        ScheduleResult result = controller.generate();
+        if (result.isSuccess()) {
+            ExamPeriod period = controller.getState().getPeriod().orElseThrow();
+            String text = "Schedule generated for " + period.totalDays() + " days × "
+                    + period.slotsPerDay() + " slots.";
+            resultLabel.setText(text);
+            statusSink.accept(text);
+        } else {
+            resultLabel.setText(result.getMessage());
+            statusSink.accept(result.getMessage());
+        }
+        updateErrors();
+    }
+
     public void setStatusSink(Consumer<String> statusSink) {
         this.statusSink = statusSink == null ? message -> { } : statusSink;
     }
@@ -139,6 +172,29 @@ public class ExamPeriodTab {
         showError(daysError, !daysField.getText().isBlank() && !daysValid, PeriodInput.DAYS_ERROR);
         showError(slotsError, !slotsField.getText().isBlank() && !slotsValid, PeriodInput.SLOTS_ERROR);
         datesButton.setDisable(!(daysValid && slotsValid));
+        updateGenerateState(daysValid && slotsValid);
+    }
+
+    private void updateGenerateState(boolean fieldsValid) {
+        String reason = generateBlockedReason(fieldsValid);
+        generateButton.setDisable(reason != null);
+        generateTooltip.setText(reason == null ? "Generate a schedule (Ctrl+G)" : reason);
+    }
+
+    private String generateBlockedReason(boolean fieldsValid) {
+        if (controller == null) {
+            return "The application is still starting.";
+        }
+        if (!controller.getState().getData().hasRequiredFiles()) {
+            return IMPORT_REQUIRED;
+        }
+        if (!controller.getConsistencyIssues().isValid()) {
+            return FIX_CONSISTENCY;
+        }
+        if (!fieldsValid || controller.getState().getPeriod().isEmpty()) {
+            return "Enter a valid number of days and time slots per day.";
+        }
+        return null;
     }
 
     private void openDatesAndTimes() {
