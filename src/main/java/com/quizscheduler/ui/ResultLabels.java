@@ -16,7 +16,7 @@ public final class ResultLabels {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("EEE dd.MM.yyyy", Locale.ENGLISH);
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH);
     private static final DateTimeFormatter DATE_TIME =
-            DateTimeFormatter.ofPattern("EEE dd.MM.yyyy - HH:MM", Locale.ENGLISH);
+            DateTimeFormatter.ofPattern("EEE dd.MM.yyyy - HH:mm", Locale.ENGLISH);
 
     private ResultLabels() {
     }
