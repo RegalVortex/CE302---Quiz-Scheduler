@@ -124,6 +124,10 @@ public class ExamPeriodTab {
             return;
         }
         ExamPeriod previous = controller.getState().getPeriod().orElse(null);
+        if (previous != null && previous.totalDays() == days.getAsInt()
+                && previous.slotsPerDay() == slots.getAsInt()) {
+            return;
+        }
         boolean hadSchedule = controller.getState().getSchedule().isPresent();
         ExamPeriod period = PeriodInput.buildPeriod(days.getAsInt(), slots.getAsInt(), previous);
         ValidationResult result = controller.setPeriod(period);
