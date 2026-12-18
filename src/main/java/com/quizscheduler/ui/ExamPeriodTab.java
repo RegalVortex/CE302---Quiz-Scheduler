@@ -54,6 +54,7 @@ public class ExamPeriodTab {
     private ApplicationController controller;
     private Consumer<String> statusSink = message -> { };
     private Runnable datesAndTimesAction;
+    private Runnable scheduleChanged = () -> { };
     private boolean loading;
     private boolean running;
     private int runToken;
@@ -167,6 +168,7 @@ public class ExamPeriodTab {
         }
         resultLabel.setText("");
         hideOutcome();
+        scheduleChanged.run();
         if (hadSchedule) {
             statusSink.accept(ExamPeriodMessages.SCHEDULE_DISCARDED);
         } else {
@@ -223,6 +225,7 @@ public class ExamPeriodTab {
         int slots = period == null ? 0 : period.slotsPerDay();
         String text = ExamPeriodMessages.outcome(result.getStatus(), days, slots);
         statusSink.accept(text);
+        scheduleChanged.run();
         if (result.isSuccess()) {
             resultLabel.setText(text);
             return;
@@ -344,6 +347,10 @@ public class ExamPeriodTab {
 
     public void setStatusSink(Consumer<String> statusSink) {
         this.statusSink = statusSink == null ? message -> { } : statusSink;
+    }
+
+    public void setOnScheduleChanged(Runnable action) {
+        this.scheduleChanged = action == null ? () -> { } : action;
     }
 
     public void setOnDatesAndTimes(Runnable action) {
