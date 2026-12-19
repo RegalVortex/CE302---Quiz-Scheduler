@@ -60,7 +60,7 @@ The application time was measured with a phone stopwatch and is accurate only to
 
 ## 6. Findings
 
-1. The deadline is checked before each course is placed, but not inside the exact classroom search (GitHub issue #9). Since the search stopped only 6 ms after the limit, this has no practical effect at this input size, and the code was left unchanged.
+1. The deadline is checked before each course is placed, but not inside the exact classroom search (GitHub issue #31). Since the search stopped only 6 ms after the limit, this has no practical effect at this input size, and the code was left unchanged.
 2. None of the three impossibility checks compares the number of exams with the number of room slots. Every exam needs at least one classroom in its slot, so an input with more exams than classrooms × days × slots per day, such as the timeout input above (13 exams, 1 × 3 × 4 = 12 room slots), can never be scheduled. Such an input is currently found only by the search and ends in TIMEOUT instead of an immediate NO_SOLUTION. Adding this count as a fourth check would be a simple improvement; it is recorded as a GitHub issue and is not part of this report's changes.
 3. The application does not start on JDK 24 or later. JavaFX Web 23 requires the `jdk.jsobject` module, which newer JDKs no longer include. The application runs correctly on JDK 23, as stated in the README, and the setup file should also be built with JDK 23.
 
