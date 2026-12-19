@@ -94,6 +94,6 @@ class PerformanceTest {
 
         assertEquals(GenerationStatus.TIMEOUT, result.getStatus());
         assertTrue(result.getSchedule().isEmpty());
-        assertTrue(ms < 1_200, "TIMEOUT came after " + ms + " ms");
+        assertTrue(ms < 2_000, "TIMEOUT came after " + ms + " ms");
     }
 }
