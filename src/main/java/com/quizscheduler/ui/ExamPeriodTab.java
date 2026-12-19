@@ -9,6 +9,7 @@ import com.quizscheduler.domain.InputData;
 import com.quizscheduler.domain.ScheduleResult;
 import com.quizscheduler.domain.ValidationResult;
 import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -56,7 +57,7 @@ public class ExamPeriodTab {
     private Runnable datesAndTimesAction;
     private Runnable scheduleChanged = () -> { };
     private boolean loading;
-    private boolean running;
+    private final ReadOnlyBooleanWrapper running = new ReadOnlyBooleanWrapper(false);
     private int runToken;
     private int suggestedDays;
 
@@ -146,7 +147,7 @@ public class ExamPeriodTab {
     }
 
     private void applyPeriod() {
-        if (controller == null || running) {
+        if (controller == null || running.get()) {
             return;
         }
         OptionalInt days = PeriodInput.parseCount(daysField.getText());
@@ -178,6 +179,14 @@ public class ExamPeriodTab {
         updateErrors();
     }
 
+    public ReadOnlyBooleanProperty runningProperty() {
+        return running.getReadOnlyProperty();
+    }
+
+    public ReadOnlyBooleanProperty datesDisabledProperty() {
+        return datesButton.disableProperty();
+    }
+
     public ReadOnlyBooleanProperty generateDisabledProperty() {
         return generateButton.disableProperty();
     }
@@ -187,7 +196,7 @@ public class ExamPeriodTab {
     }
 
     public void generate() {
-        if (controller == null || running) {
+        if (controller == null || running.get()) {
             return;
         }
         applyPeriod();
@@ -303,7 +312,7 @@ public class ExamPeriodTab {
     }
 
     private void useSuggestedDays() {
-        if (suggestedDays < 1 || running) {
+        if (suggestedDays < 1 || running.get()) {
             return;
         }
         daysField.setText(String.valueOf(suggestedDays));
@@ -338,7 +347,7 @@ public class ExamPeriodTab {
     }
 
     private void setRunning(boolean value) {
-        running = value;
+        running.set(value);
         progress.setVisible(value);
         daysField.setDisable(value);
         slotsField.setDisable(value);
@@ -362,13 +371,13 @@ public class ExamPeriodTab {
         boolean slotsValid = PeriodInput.parseCount(slotsField.getText()).isPresent();
         showError(daysError, !daysField.getText().isBlank() && !daysValid, PeriodInput.DAYS_ERROR);
         showError(slotsError, !slotsField.getText().isBlank() && !slotsValid, PeriodInput.SLOTS_ERROR);
-        datesButton.setDisable(running || !(daysValid && slotsValid));
+        datesButton.setDisable(running.get() || !(daysValid && slotsValid));
         updateGenerateState(daysValid && slotsValid);
     }
 
     private void updateGenerateState(boolean fieldsValid) {
         String reason = generateBlockedReason(fieldsValid);
-        generateButton.setDisable(running || reason != null);
+        generateButton.setDisable(running.get() || reason != null);
         generateTooltip.setText(reason == null ? "Generate a schedule (Ctrl+G)" : reason);
     }
 

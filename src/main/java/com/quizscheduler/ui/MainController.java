@@ -115,6 +115,12 @@ public class MainController {
         importStudent.setOnAction(event ->
                 dataTabView.requestImport(InputFileKind.STUDENTS));
 
+        for (MenuItem item : new MenuItem[] {importClassroom, importAttendance, importCourse, importStudent}) {
+            item.disableProperty().bind(examPeriodTab.runningProperty());
+        }
+        examPeriodTab.runningProperty().addListener(
+                (observable, wasRunning, running) -> dataTabView.setLocked(running));
+
         fileMenu.getItems().addAll(
                 importClassroom,
                 importAttendance,
@@ -138,9 +144,7 @@ public class MainController {
 
        MenuItem datesTimesItem = new MenuItem("Dates and Times...");
        datesTimesItem.setOnAction(event -> openDatesTimes());
-       scheduleMenu.setOnShowing(event -> datesTimesItem.setDisable(
-        applicationController == null
-        || applicationController.getState().getPeriod().isEmpty()));
+       datesTimesItem.disableProperty().bind(examPeriodTab.datesDisabledProperty());
         scheduleMenu.getItems().addAll(generateItem, datesTimesItem);
 
         // Help menu
@@ -250,6 +254,11 @@ public class MainController {
         new AboutDialog(root.getScene().getWindow()).showAndWait();
     }
     private void openDatesTimes() {
+    if (applicationController == null
+            || examPeriodTab.runningProperty().get()
+            || applicationController.getState().getPeriod().isEmpty()) {
+        return;
+    }
     boolean hadSchedule =
             applicationController.getState().getSchedule().isPresent();
 

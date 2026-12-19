@@ -54,6 +54,7 @@ private static final List<InputFileKind> ORDER = List.of(
     private Consumer<String> statusMessage = message -> { };
     private Runnable onDataChanged = () -> { };
     private File lastDirectory;
+    private boolean locked;
 
     public DataTab() {
         Label title = new Label("Input files");
@@ -137,8 +138,13 @@ private static final List<InputFileKind> ORDER = List.of(
     }
 
   
+    public void setLocked(boolean locked) {
+        this.locked = locked;
+        importButtons.values().forEach(button -> button.setDisable(locked));
+    }
+
     public void requestImport(InputFileKind kind) {
-        if (controller == null) {
+        if (controller == null || locked) {
             return;
         }
         FileChooser chooser = new FileChooser();
