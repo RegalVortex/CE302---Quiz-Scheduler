@@ -19,7 +19,7 @@ NFR 5 requires a valid schedule, or a clear "no solution" answer, within 10 seco
 |---|---|
 | Computer | MacBook, macOS 26.6.2 |
 | Application | Started with `mvn javafx:run` on JDK 23 |
-| Algorithm timings | `PerformanceTest` (JUnit 5), run from IntelliJ IDEA on JDK 26 |
+| Algorithm timings | `PerformanceTest` (JUnit 5), run from IntelliJ IDEA on JDK 26 (the tests do not load JavaFX Web, so they also run on JDK versions newer than 23) |
 | Sample data | Instructor's files (20 courses, 250 students, 10 classrooms of 40 seats) in `src/test/resources/sample` |
 
 ## 3. Scheduler on the Sample Data
@@ -49,7 +49,7 @@ These waiting times were not measured more precisely. Since the scheduler needs 
 
 ## 5. Timeout Test
 
-The sample data never comes close to the limit, so a separate input was prepared for this test (`docs/timeout_data`): 13 courses with one different student each, one classroom with 40 seats, and an exam period of 3 days × 4 slots. This gives 13 exams for 12 slots. No student takes more than one course and the classroom is large enough, so all three impossibility checks pass and the search starts. The search can only establish that no schedule exists by trying the possible arrangements, which takes far longer than 9 seconds.
+The sample data never comes close to the limit, so a separate input was prepared for this test (`docs/timeout_data`): 13 courses with one different student each, one classroom with 40 seats, and an exam period of 3 days × 4 slots. This gives 13 exams for 12 slots. The input was chosen on purpose to pass the three impossibility checks of the design (Section 4.5.4): no student takes more than one course, so there is no student load or conflict group to reject, and the classroom is large enough for every course. The search therefore starts, and it can only establish that no schedule exists by trying the possible arrangements, which takes far longer than 9 seconds.
 
 | Test | Limit | Result | Time |
 |---|---|---|---|
@@ -61,11 +61,12 @@ The application time was measured with a phone stopwatch and is accurate only to
 ## 6. Findings
 
 1. The deadline is checked before each course is placed, but not inside the exact classroom search (GitHub issue #9). Since the search stopped only 6 ms after the limit, this has no practical effect at this input size, and the code was left unchanged.
-2. The application does not start on JDK 24 or later. JavaFX Web 23 requires the `jdk.jsobject` module, which newer JDKs no longer include. The application runs correctly on JDK 23, as stated in the README, and the setup file should also be built with JDK 23.
+2. None of the three impossibility checks compares the number of exams with the number of room slots. Every exam needs at least one classroom in its slot, so an input with more exams than classrooms × days × slots per day, such as the timeout input above (13 exams, 1 × 3 × 4 = 12 room slots), can never be scheduled. Such an input is currently found only by the search and ends in TIMEOUT instead of an immediate NO_SOLUTION. Adding this count as a fourth check would be a simple improvement; it is recorded as a GitHub issue and is not part of this report's changes.
+3. The application does not start on JDK 24 or later. JavaFX Web 23 requires the `jdk.jsobject` module, which newer JDKs no longer include. The application runs correctly on JDK 23, as stated in the README, and the setup file should also be built with JDK 23.
 
 ## 7. Conclusion
 
-On the sample data, every exam period is decided in under 10 ms, and the result appears without a noticeable delay. When no schedule can be found in time, the search stops at 9 seconds and the application shows the TIMEOUT message without freezing. NFR 5 is therefore met.
+On the sample data, every exam period is decided in under 10 ms, and the result appears without a noticeable delay. When no schedule can be found in time, the search stops at 9 seconds and the application shows the TIMEOUT message without freezing. NFR 5 is therefore met. The missing room-slot count check (Finding 2) does not affect this result, but adding it would let some impossible inputs end with NO_SOLUTION at once instead of after the time limit.
 
 ## 8. Reproducing the Results
 
