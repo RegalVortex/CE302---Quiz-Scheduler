@@ -38,6 +38,12 @@ public class MainController {
 
     private final DataTab dataTabView = new DataTab();
 
+    private TabPane tabPane;
+
+    private Tab periodTab;
+
+    private Tab resultsTab;
+
     @FXML
     private void initialize() {
         createMenuBar();
@@ -52,6 +58,15 @@ public class MainController {
         resultsView.setApplicationController(applicationController);
         dataTabView.setApplicationController(applicationController);
         applicationController.getStartupWarning().ifPresent(this::showStartupWarning);
+        selectStartTab();
+    }
+
+    private void selectStartTab() {
+        if (applicationController.getState().getSchedule().isPresent()) {
+            tabPane.getSelectionModel().select(resultsTab);
+        } else if (applicationController.getState().getData().hasRequiredFiles()) {
+            tabPane.getSelectionModel().select(periodTab);
+        }
     }
 
     private void showStartupWarning(String message) {
@@ -156,7 +171,7 @@ public class MainController {
 
     private void createTabs() {
 
-        TabPane tabPane = new TabPane();
+        tabPane = new TabPane();
 
         Tab dataTab = new Tab("Data");
         dataTab.setClosable(false);
@@ -175,7 +190,7 @@ public class MainController {
         }
     });
 
-        Tab periodTab = new Tab("Exam Period");
+        periodTab = new Tab("Exam Period");
         periodTab.setClosable(false);
         examPeriodTab.setStatusSink(this::setStatus);
         examPeriodTab.setOnScheduleChanged(resultsView::refresh);
@@ -187,7 +202,7 @@ public class MainController {
             }
         });
 
-        Tab resultsTab = new Tab("Results");
+        resultsTab = new Tab("Results");
         resultsTab.setClosable(false);
         resultsTab.setContent(resultsView.getContent());
         resultsTab.setOnSelectionChanged(event -> {
