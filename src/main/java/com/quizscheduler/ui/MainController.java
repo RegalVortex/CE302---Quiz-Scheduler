@@ -2,6 +2,8 @@
 package com.quizscheduler.ui;
 
 import com.quizscheduler.app.ApplicationController;
+import com.quizscheduler.domain.InputFileKind;
+
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
@@ -31,6 +33,8 @@ public class MainController {
 
     private final ResultsTab resultsView = new ResultsTab();
 
+    private final DataTab dataTabView = new DataTab();
+
     @FXML
     private void initialize() {
         createMenuBar();
@@ -43,6 +47,7 @@ public class MainController {
         this.applicationController = applicationController;
         examPeriodTab.setApplicationController(applicationController);
         resultsView.setApplicationController(applicationController);
+        dataTabView.setApplicationController(applicationController);
     }
 
     private void createMenuBar() {
@@ -68,16 +73,15 @@ public class MainController {
         exitItem.setOnAction(event -> Platform.exit());
 
         importClassroom.setOnAction(event ->
-                setStatus("Classroom import is not connected yet."));
-
+                dataTabView.requestImport(InputFileKind.CLASSROOMS));
         importAttendance.setOnAction(event ->
-                setStatus("Attendance import is not connected yet."));
+                dataTabView.requestImport(InputFileKind.ATTENDANCE));
 
         importCourse.setOnAction(event ->
-                setStatus("Course import is not connected yet."));
+                dataTabView.requestImport(InputFileKind.COURSES));
 
         importStudent.setOnAction(event ->
-                setStatus("Student import is not connected yet."));
+                dataTabView.requestImport(InputFileKind.STUDENTS));
 
         fileMenu.getItems().addAll(
                 importClassroom,
@@ -134,9 +138,20 @@ public class MainController {
 
         Tab dataTab = new Tab("Data");
         dataTab.setClosable(false);
-        dataTab.setContent(
-                new Label("Input files will be managed here.")
-        );
+        dataTabView.setOnStatusMessage(this::setStatus);
+
+    dataTabView.setOnDataChanged(() -> {
+        examPeriodTab.refresh();
+        resultsView.refresh();
+    });
+
+    dataTab.setContent(dataTabView.getContent());
+
+    dataTab.setOnSelectionChanged(event -> {
+        if (dataTab.isSelected()) {
+            dataTabView.refresh();
+        }
+    });
 
         Tab periodTab = new Tab("Exam Period");
         periodTab.setClosable(false);
