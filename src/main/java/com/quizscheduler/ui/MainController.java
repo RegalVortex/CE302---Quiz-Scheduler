@@ -104,7 +104,12 @@ public class MainController {
         generateItem.disableProperty().bind(examPeriodTab.generateDisabledProperty());
         generateItem.setOnAction(event -> examPeriodTab.generate());
 
-        scheduleMenu.getItems().add(generateItem);
+       MenuItem datesTimesItem = new MenuItem("Dates and Times...");
+       datesTimesItem.setOnAction(event -> openDatesTimes());
+       scheduleMenu.setOnShowing(event -> datesTimesItem.setDisable(
+        applicationController == null
+        || applicationController.getState().getPeriod().isEmpty()));
+        scheduleMenu.getItems().addAll(generateItem, datesTimesItem);
 
         // Help menu
         Menu helpMenu = new Menu("Help");
@@ -157,6 +162,7 @@ public class MainController {
         periodTab.setClosable(false);
         examPeriodTab.setStatusSink(this::setStatus);
         examPeriodTab.setOnScheduleChanged(resultsView::refresh);
+        examPeriodTab.setOnDatesAndTimes(this::openDatesTimes);
         periodTab.setContent(examPeriodTab.getContent());
         periodTab.setOnSelectionChanged(event -> {
             if (periodTab.isSelected()) {
@@ -211,4 +217,19 @@ public class MainController {
     private void showAboutDialog() {
         new AboutDialog(root.getScene().getWindow()).showAndWait();
     }
+    private void openDatesTimes() {
+    boolean hadSchedule =
+            applicationController.getState().getSchedule().isPresent();
+
+    boolean changed = new DatesTimesDialog(
+            root.getScene().getWindow(), applicationController).showAndWait();
+
+    if (changed) {
+        examPeriodTab.refresh();
+        resultsView.refresh();
+        setStatus(hadSchedule
+                ? "The previous schedule was discarded because the input data or exam period changed."
+                : "Dates and times saved.");
+    }
+}
 }
