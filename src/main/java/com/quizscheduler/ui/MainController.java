@@ -5,6 +5,8 @@ import com.quizscheduler.app.ApplicationController;
 import com.quizscheduler.domain.InputFileKind;
 
 import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
@@ -49,6 +51,20 @@ public class MainController {
         examPeriodTab.setApplicationController(applicationController);
         resultsView.setApplicationController(applicationController);
         dataTabView.setApplicationController(applicationController);
+        applicationController.getStartupWarning().ifPresent(this::showStartupWarning);
+    }
+
+    private void showStartupWarning(String message) {
+        setStatus(message);
+        Platform.runLater(() -> {
+            Alert alert = new Alert(Alert.AlertType.WARNING, message, ButtonType.OK);
+            alert.setTitle("Saved data");
+            alert.setHeaderText(null);
+            if (root.getScene() != null) {
+                alert.initOwner(root.getScene().getWindow());
+            }
+            alert.showAndWait();
+        });
     }
 
     private void createMenuBar() {
