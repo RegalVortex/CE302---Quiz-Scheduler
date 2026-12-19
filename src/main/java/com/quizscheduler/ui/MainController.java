@@ -9,6 +9,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.input.KeyCode;
@@ -88,7 +89,7 @@ public class MainController {
                 importAttendance,
                 importCourse,
                 importStudent,
-                new MenuItem("-"),
+                new SeparatorMenuItem(),
                 exitItem
         );
 
