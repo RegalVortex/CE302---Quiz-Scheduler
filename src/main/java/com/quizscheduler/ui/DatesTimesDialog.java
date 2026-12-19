@@ -17,6 +17,7 @@ import javafx.stage.Window;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.io.UncheckedIOException;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,6 +41,7 @@ private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm
     private final Button okButton = new Button("OK");
 
     private boolean applied = false;
+    private boolean saved = true;
 
     public DatesTimesDialog(Window owner, ApplicationController controller) {
         this.controller = controller;
@@ -50,6 +52,10 @@ private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm
     public boolean showAndWait() {
         stage.showAndWait();
         return applied;
+    }
+
+    public boolean isSaved() {
+        return saved;
     }
 
     private void build(Window owner) {
@@ -152,7 +158,15 @@ private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm
         }
         ExamPeriod np = new ExamPeriod(newDays);
 
-        ValidationResult r = controller.setPeriod(np);
+        ValidationResult r;
+        try {
+            r = controller.setPeriod(np);
+        } catch (UncheckedIOException e) {
+            saved = false;
+            applied = true;
+            stage.close();
+            return;
+        }
         if (!r.isValid()) {
             new Alert(Alert.AlertType.ERROR, String.join("\n", r.getErrors()), ButtonType.OK).showAndWait();
             return;

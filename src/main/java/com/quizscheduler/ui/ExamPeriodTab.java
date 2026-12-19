@@ -162,7 +162,14 @@ public class ExamPeriodTab {
         }
         boolean hadSchedule = controller.getState().getSchedule().isPresent();
         ExamPeriod period = PeriodInput.buildPeriod(days.getAsInt(), slots.getAsInt(), previous);
-        ValidationResult result = controller.setPeriod(period);
+        ValidationResult result;
+        boolean saved = true;
+        try {
+            result = controller.setPeriod(period);
+        } catch (UncheckedIOException e) {
+            result = ValidationResult.success();
+            saved = false;
+        }
         if (!result.isValid()) {
             statusSink.accept(String.join(" ", result.getErrors()));
             return;
@@ -170,7 +177,9 @@ public class ExamPeriodTab {
         resultLabel.setText("");
         hideOutcome();
         scheduleChanged.run();
-        if (hadSchedule) {
+        if (!saved) {
+            statusSink.accept(ExamPeriodMessages.NOT_SAVED);
+        } else if (hadSchedule) {
             statusSink.accept(ExamPeriodMessages.SCHEDULE_DISCARDED);
         } else {
             statusSink.accept("Exam period set to " + days.getAsInt() + " days × "

@@ -20,6 +20,7 @@ import javafx.stage.FileChooser;
 import javafx.stage.Window;
 
 import java.io.File;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.EnumMap;
 import java.util.List;
@@ -164,8 +165,18 @@ private static final List<InputFileKind> ORDER = List.of(
 
     private void importChosenFile(InputFileKind kind, Path path) {
         boolean scheduleExisted = controller.getState().getSchedule().isPresent();
-        ValidationResult result = controller.importFile(kind, path);
         String name = path.getFileName().toString();
+        ValidationResult result;
+        try {
+            result = controller.importFile(kind, path);
+        } catch (UncheckedIOException e) {
+            importErrors.remove(kind);
+            rejectedNames.remove(kind);
+            statusMessage.accept(ExamPeriodMessages.NOT_SAVED);
+            refresh();
+            onDataChanged.run();
+            return;
+        }
 
         if (result.isValid()) {
             importErrors.remove(kind);

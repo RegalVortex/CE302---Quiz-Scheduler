@@ -262,15 +262,18 @@ public class MainController {
     boolean hadSchedule =
             applicationController.getState().getSchedule().isPresent();
 
-    boolean changed = new DatesTimesDialog(
-            root.getScene().getWindow(), applicationController).showAndWait();
+    DatesTimesDialog dialog = new DatesTimesDialog(
+            root.getScene().getWindow(), applicationController);
+    boolean changed = dialog.showAndWait();
 
     if (changed) {
         examPeriodTab.refresh();
         resultsView.refresh();
-        setStatus(hadSchedule
-                ? "The previous schedule was discarded because the input data or exam period changed."
-                : "Dates and times saved.");
+        if (!dialog.isSaved()) {
+            setStatus(ExamPeriodMessages.NOT_SAVED);
+        } else {
+            setStatus(hadSchedule ? ExamPeriodMessages.SCHEDULE_DISCARDED : "Dates and times saved.");
+        }
     }
 }
 }
