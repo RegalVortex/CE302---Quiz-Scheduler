@@ -6,6 +6,15 @@ The University Exam Scheduling System is a Java-based desktop application design
 
 The application is developed using Java, JavaFX, and Maven. It is intended to run locally on Windows without requiring an internet connection or an external database server.
 
+## Documentation
+
+The user documentation is on the [project wiki](https://github.com/RegalVortex/CE302---Quiz-Scheduler/wiki):
+
+- [Usage](https://github.com/RegalVortex/CE302---Quiz-Scheduler/wiki/Usage): importing files, setting the exam period, generating a schedule and reading the four views
+- [Error Messages](https://github.com/RegalVortex/CE302---Quiz-Scheduler/wiki/Error-Messages): what each message means and what to do
+
+The same help pages are also inside the application (Help → User Guide or F1).
+
 ## Technologies
 
 - **Programming Language:** Java 23
