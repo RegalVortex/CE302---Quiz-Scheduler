@@ -56,6 +56,7 @@ private final Stage stage = new Stage();
 
         Button close = new Button("Close");
         close.setDefaultButton(true);
+        close.setOnAction(e -> stage.close());
         HBox buttons = new HBox(close);
         buttons.setAlignment(Pos.CENTER_RIGHT);
 
