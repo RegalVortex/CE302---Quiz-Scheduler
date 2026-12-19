@@ -23,6 +23,8 @@ import javafx.application.Platform;
 
 public class MainController {
 
+    static final String EXIT_DURING_GENERATION = "A schedule is still being generated. Exit anyway?";
+
     @FXML
     private BorderPane root;
 
@@ -69,6 +71,20 @@ public class MainController {
         }
     }
 
+    public boolean confirmExit() {
+        if (!examPeriodTab.runningProperty().get()) {
+            return true;
+        }
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, EXIT_DURING_GENERATION,
+                ButtonType.YES, ButtonType.NO);
+        alert.setTitle("Exit");
+        alert.setHeaderText(null);
+        if (root.getScene() != null) {
+            alert.initOwner(root.getScene().getWindow());
+        }
+        return alert.showAndWait().filter(ButtonType.YES::equals).isPresent();
+    }
+
     private void showStartupWarning(String message) {
         setStatus(message);
         Platform.runLater(() -> {
@@ -102,7 +118,11 @@ public class MainController {
                 new MenuItem("Import Student File...");
 
         MenuItem exitItem = new MenuItem("Exit");
-        exitItem.setOnAction(event -> Platform.exit());
+        exitItem.setOnAction(event -> {
+            if (confirmExit()) {
+                Platform.exit();
+            }
+        });
 
         importClassroom.setOnAction(event ->
                 dataTabView.requestImport(InputFileKind.CLASSROOMS));

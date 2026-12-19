@@ -35,6 +35,11 @@ public class ExamSchedulerApp extends Application {
         stage.setScene(scene);
         stage.setMinWidth(900);
         stage.setMinHeight(600);
+        stage.setOnCloseRequest(event -> {
+            if (!mainController.confirmExit()) {
+                event.consume();
+            }
+        });
         stage.show();
     }
 
