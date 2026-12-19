@@ -12,7 +12,7 @@ import java.util.List;
 public class AboutDialog {
 
     static final String APP_NAME = "University Exam Scheduling System";
-    static final String DEFAULT_VERSION = "1.0";
+    static final String DEFAULT_VERSION = "1.0.0";
 
     static final List<String> TEAM = List.of(
             "Oğuz Kağan Tekin",
