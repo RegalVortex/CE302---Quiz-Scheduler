@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>File formats</title>
+<link rel="stylesheet" href="help.css">
+</head>
+<body>
+<h1>File formats</h1>
+<p>All files are plain text files saved as UTF-8. Windows and Unix line endings are both accepted, and
+spaces at the start and end of a value are ignored.</p>
+
+<h2>Classroom file (required)</h2>
+<p>A header line, then one classroom per line: the classroom ID and its capacity, separated by a semicolon.</p>
+<pre>ALL OF THE CLASSROOMS; AND THEIR CAPACITIES IN THE SYSTEM
+Classroom_01;40
+Classroom_02;40</pre>
+<p>The capacity must be a positive whole number and every classroom ID must appear only once.</p>
+
+<h2>Attendance lists (required)</h2>
+<p>No header. The file is made of blocks separated by an empty line. The first line of a block is the
+course code, the second line is the list of its students in square brackets.</p>
+<pre>CourseCode_01
+['Std_ID_170', 'Std_ID_077', 'Std_ID_016']
+
+CourseCode_02
+['Std_ID_034', 'Std_ID_101']</pre>
+<p>Every course must appear only once, must have at least one student, and must not list the same student twice.</p>
+
+<h2>Course file (optional)</h2>
+<p>A header line, then one course code per line. Every code must appear only once.</p>
+<pre>ALL OF THE COURSES IN THE SYSTEM
+CourseCode_01
+CourseCode_02</pre>
+
+<h2>Student file (optional)</h2>
+<p>A header line, then one student ID per line. Every ID must appear only once.</p>
+<pre>ALL OF THE STUDENTS IN THE SYSTEM
+Std_ID_001
+Std_ID_002</pre>
+
+<div class="note">Line numbers in error messages count every line of the file, including the header and
+empty lines, so you can find the line directly in a text editor.</div>
+
+<p class="next">Next: <a href="exam-period.html">Setting the exam period</a></p>
+</body>
+</html>

@@ -2,8 +2,9 @@
 package com.quizscheduler.ui;
 
 import com.quizscheduler.app.ApplicationController;
+import com.quizscheduler.domain.InputFileKind;
+
 import javafx.fxml.FXML;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
@@ -26,6 +27,14 @@ public class MainController {
 
     private Label statusLabel;
 
+    private HelpWindow helpWindow;
+
+    private final ExamPeriodTab examPeriodTab = new ExamPeriodTab();
+
+    private final ResultsTab resultsView = new ResultsTab();
+
+    private final DataTab dataTabView = new DataTab();
+
     @FXML
     private void initialize() {
         createMenuBar();
@@ -36,6 +45,9 @@ public class MainController {
     public void setApplicationController(
             ApplicationController applicationController) {
         this.applicationController = applicationController;
+        examPeriodTab.setApplicationController(applicationController);
+        resultsView.setApplicationController(applicationController);
+        dataTabView.setApplicationController(applicationController);
     }
 
     private void createMenuBar() {
@@ -61,16 +73,15 @@ public class MainController {
         exitItem.setOnAction(event -> Platform.exit());
 
         importClassroom.setOnAction(event ->
-                setStatus("Classroom import is not connected yet."));
-
+                dataTabView.requestImport(InputFileKind.CLASSROOMS));
         importAttendance.setOnAction(event ->
-                setStatus("Attendance import is not connected yet."));
+                dataTabView.requestImport(InputFileKind.ATTENDANCE));
 
         importCourse.setOnAction(event ->
-                setStatus("Course import is not connected yet."));
+                dataTabView.requestImport(InputFileKind.COURSES));
 
         importStudent.setOnAction(event ->
-                setStatus("Student import is not connected yet."));
+                dataTabView.requestImport(InputFileKind.STUDENTS));
 
         fileMenu.getItems().addAll(
                 importClassroom,
@@ -87,8 +98,11 @@ public class MainController {
         MenuItem generateItem =
                 new MenuItem("Generate Schedule");
 
-        generateItem.setOnAction(event ->
-                setStatus("Schedule generation is not connected yet."));
+        generateItem.setAccelerator(
+                new KeyCodeCombination(KeyCode.G, KeyCombination.SHORTCUT_DOWN)
+        );
+        generateItem.disableProperty().bind(examPeriodTab.generateDisabledProperty());
+        generateItem.setOnAction(event -> examPeriodTab.generate());
 
         scheduleMenu.getItems().add(generateItem);
 
@@ -98,19 +112,10 @@ public class MainController {
         MenuItem userGuideItem = new MenuItem("User Guide");
 
         userGuideItem.setAccelerator(
-                new KeyCodeCombination(
-                        KeyCode.F1,
-                        KeyCombination.CONTROL_DOWN
-                )
-        );
-
-        // F1 shortcut is handled separately below.
-        userGuideItem.setAccelerator(
                 new KeyCodeCombination(KeyCode.F1)
         );
 
-        userGuideItem.setOnAction(event ->
-                setStatus("Help window will be connected later."));
+        userGuideItem.setOnAction(event -> openHelp());
 
         MenuItem aboutItem = new MenuItem("About");
 
@@ -133,25 +138,44 @@ public class MainController {
 
         Tab dataTab = new Tab("Data");
         dataTab.setClosable(false);
-        dataTab.setContent(
-                new Label("Input files will be managed here.")
-        );
+        dataTabView.setOnStatusMessage(this::setStatus);
 
-        Tab examPeriodTab = new Tab("Exam Period");
-        examPeriodTab.setClosable(false);
-        examPeriodTab.setContent(
-                new Label("Exam period settings will be managed here.")
-        );
+    dataTabView.setOnDataChanged(() -> {
+        examPeriodTab.refresh();
+        resultsView.refresh();
+    });
+
+    dataTab.setContent(dataTabView.getContent());
+
+    dataTab.setOnSelectionChanged(event -> {
+        if (dataTab.isSelected()) {
+            dataTabView.refresh();
+        }
+    });
+
+        Tab periodTab = new Tab("Exam Period");
+        periodTab.setClosable(false);
+        examPeriodTab.setStatusSink(this::setStatus);
+        examPeriodTab.setOnScheduleChanged(resultsView::refresh);
+        periodTab.setContent(examPeriodTab.getContent());
+        periodTab.setOnSelectionChanged(event -> {
+            if (periodTab.isSelected()) {
+                examPeriodTab.refresh();
+            }
+        });
 
         Tab resultsTab = new Tab("Results");
         resultsTab.setClosable(false);
-        resultsTab.setContent(
-                new Label("Generated schedules will be displayed here.")
-        );
+        resultsTab.setContent(resultsView.getContent());
+        resultsTab.setOnSelectionChanged(event -> {
+            if (resultsTab.isSelected()) {
+                resultsView.refresh();
+            }
+        });
 
         tabPane.getTabs().addAll(
                 dataTab,
-                examPeriodTab,
+                periodTab,
                 resultsTab
         );
 
@@ -177,17 +201,14 @@ public class MainController {
         }
     }
 
+    private void openHelp() {
+        if (helpWindow == null) {
+            helpWindow = new HelpWindow(root.getScene().getWindow());
+        }
+        helpWindow.show();
+    }
+
     private void showAboutDialog() {
-
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-
-        alert.setTitle("About");
-        alert.setHeaderText("University Exam Scheduling System");
-        alert.setContentText(
-                "University Exam Scheduling System\n" +
-                "Version 1.0"
-        );
-
-        alert.showAndWait();
+        new AboutDialog(root.getScene().getWindow()).showAndWait();
     }
 }
