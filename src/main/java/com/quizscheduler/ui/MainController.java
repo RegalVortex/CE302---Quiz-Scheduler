@@ -5,10 +5,13 @@ import com.quizscheduler.app.ApplicationController;
 import com.quizscheduler.domain.InputFileKind;
 
 import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.input.KeyCode;
@@ -19,6 +22,8 @@ import javafx.scene.layout.HBox;
 import javafx.application.Platform;
 
 public class MainController {
+
+    static final String EXIT_DURING_GENERATION = "A schedule is still being generated. Exit anyway?";
 
     @FXML
     private BorderPane root;
@@ -35,6 +40,12 @@ public class MainController {
 
     private final DataTab dataTabView = new DataTab();
 
+    private TabPane tabPane;
+
+    private Tab periodTab;
+
+    private Tab resultsTab;
+
     @FXML
     private void initialize() {
         createMenuBar();
@@ -48,6 +59,43 @@ public class MainController {
         examPeriodTab.setApplicationController(applicationController);
         resultsView.setApplicationController(applicationController);
         dataTabView.setApplicationController(applicationController);
+        applicationController.getStartupWarning().ifPresent(this::showStartupWarning);
+        selectStartTab();
+    }
+
+    private void selectStartTab() {
+        if (applicationController.getState().getSchedule().isPresent()) {
+            tabPane.getSelectionModel().select(resultsTab);
+        } else if (applicationController.getState().getData().hasRequiredFiles()) {
+            tabPane.getSelectionModel().select(periodTab);
+        }
+    }
+
+    public boolean confirmExit() {
+        if (!examPeriodTab.runningProperty().get()) {
+            return true;
+        }
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, EXIT_DURING_GENERATION,
+                ButtonType.YES, ButtonType.NO);
+        alert.setTitle("Exit");
+        alert.setHeaderText(null);
+        if (root.getScene() != null) {
+            alert.initOwner(root.getScene().getWindow());
+        }
+        return alert.showAndWait().filter(ButtonType.YES::equals).isPresent();
+    }
+
+    private void showStartupWarning(String message) {
+        setStatus(message);
+        Platform.runLater(() -> {
+            Alert alert = new Alert(Alert.AlertType.WARNING, message, ButtonType.OK);
+            alert.setTitle("Saved data");
+            alert.setHeaderText(null);
+            if (root.getScene() != null) {
+                alert.initOwner(root.getScene().getWindow());
+            }
+            alert.showAndWait();
+        });
     }
 
     private void createMenuBar() {
@@ -70,7 +118,11 @@ public class MainController {
                 new MenuItem("Import Student File...");
 
         MenuItem exitItem = new MenuItem("Exit");
-        exitItem.setOnAction(event -> Platform.exit());
+        exitItem.setOnAction(event -> {
+            if (confirmExit()) {
+                Platform.exit();
+            }
+        });
 
         importClassroom.setOnAction(event ->
                 dataTabView.requestImport(InputFileKind.CLASSROOMS));
@@ -83,12 +135,18 @@ public class MainController {
         importStudent.setOnAction(event ->
                 dataTabView.requestImport(InputFileKind.STUDENTS));
 
+        for (MenuItem item : new MenuItem[] {importClassroom, importAttendance, importCourse, importStudent}) {
+            item.disableProperty().bind(examPeriodTab.runningProperty());
+        }
+        examPeriodTab.runningProperty().addListener(
+                (observable, wasRunning, running) -> dataTabView.setLocked(running));
+
         fileMenu.getItems().addAll(
                 importClassroom,
                 importAttendance,
                 importCourse,
                 importStudent,
-                new MenuItem("-"),
+                new SeparatorMenuItem(),
                 exitItem
         );
 
@@ -106,9 +164,7 @@ public class MainController {
 
        MenuItem datesTimesItem = new MenuItem("Dates and Times...");
        datesTimesItem.setOnAction(event -> openDatesTimes());
-       scheduleMenu.setOnShowing(event -> datesTimesItem.setDisable(
-        applicationController == null
-        || applicationController.getState().getPeriod().isEmpty()));
+       datesTimesItem.disableProperty().bind(examPeriodTab.datesDisabledProperty());
         scheduleMenu.getItems().addAll(generateItem, datesTimesItem);
 
         // Help menu
@@ -139,7 +195,7 @@ public class MainController {
 
     private void createTabs() {
 
-        TabPane tabPane = new TabPane();
+        tabPane = new TabPane();
 
         Tab dataTab = new Tab("Data");
         dataTab.setClosable(false);
@@ -158,7 +214,7 @@ public class MainController {
         }
     });
 
-        Tab periodTab = new Tab("Exam Period");
+        periodTab = new Tab("Exam Period");
         periodTab.setClosable(false);
         examPeriodTab.setStatusSink(this::setStatus);
         examPeriodTab.setOnScheduleChanged(resultsView::refresh);
@@ -170,7 +226,7 @@ public class MainController {
             }
         });
 
-        Tab resultsTab = new Tab("Results");
+        resultsTab = new Tab("Results");
         resultsTab.setClosable(false);
         resultsTab.setContent(resultsView.getContent());
         resultsTab.setOnSelectionChanged(event -> {
@@ -218,18 +274,26 @@ public class MainController {
         new AboutDialog(root.getScene().getWindow()).showAndWait();
     }
     private void openDatesTimes() {
+    if (applicationController == null
+            || examPeriodTab.runningProperty().get()
+            || applicationController.getState().getPeriod().isEmpty()) {
+        return;
+    }
     boolean hadSchedule =
             applicationController.getState().getSchedule().isPresent();
 
-    boolean changed = new DatesTimesDialog(
-            root.getScene().getWindow(), applicationController).showAndWait();
+    DatesTimesDialog dialog = new DatesTimesDialog(
+            root.getScene().getWindow(), applicationController);
+    boolean changed = dialog.showAndWait();
 
     if (changed) {
         examPeriodTab.refresh();
         resultsView.refresh();
-        setStatus(hadSchedule
-                ? "The previous schedule was discarded because the input data or exam period changed."
-                : "Dates and times saved.");
+        if (!dialog.isSaved()) {
+            setStatus(ExamPeriodMessages.NOT_SAVED);
+        } else {
+            setStatus(hadSchedule ? ExamPeriodMessages.SCHEDULE_DISCARDED : "Dates and times saved.");
+        }
     }
 }
 }

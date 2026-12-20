@@ -53,6 +53,15 @@ class ApplicationControllerTest {
     }
 
     @Test
+    void unreadableFileGivesTheCatalogueMessageWithoutThePath() throws IOException {
+        ApplicationController app = controller();
+        Path file = Files.write(dir.resolve("rooms.csv"), new byte[] {(byte) 0xC3, (byte) 0x28});
+        ValidationResult result = app.importFile(InputFileKind.CLASSROOMS, file);
+        assertFalse(result.isValid());
+        assertEquals(List.of("Cannot read file \u201crooms.csv\u201d."), result.getErrors());
+    }
+
+    @Test
     void rejectsGenerateWhenRequiredFilesAreMissing() {
         ApplicationController app = controller();
         assertEquals(GenerationStatus.INVALID_INPUT, app.generate().getStatus());
@@ -160,7 +169,7 @@ class ApplicationControllerTest {
         assertTrue(app.getState().getSchedule().isEmpty());
         assertTrue(app.getState().getPeriod().isEmpty());
         assertTrue(app.getStartupWarning().isPresent());
-        assertTrue(app.getStartupWarning().orElseThrow().contains("M-14"));
+        assertTrue(app.getStartupWarning().orElseThrow().equals(ApplicationController.SAVED_DATA_UNREADABLE));
         assertFalse(Files.exists(stateFile));
         assertEquals(corruptedContent, Files.readString(dir.resolve("state.ser.bak")));
     }
@@ -177,7 +186,7 @@ class ApplicationControllerTest {
         ApplicationController app = controller();
         app.initialize();
 
-        assertTrue(app.getStartupWarning().orElseThrow().contains("M-14"));
+        assertTrue(app.getStartupWarning().orElseThrow().equals(ApplicationController.SAVED_DATA_UNREADABLE));
         assertEquals(previousContent, Files.readString(previousBackup));
         assertEquals(corruptedContent, Files.readString(dir.resolve("state.ser.bak.1")));
         assertFalse(Files.exists(stateFile));
@@ -206,7 +215,7 @@ class ApplicationControllerTest {
         assertTrue(reopened.getState().getSchedule().isEmpty());
         assertTrue(reopened.getState().getPeriod().isEmpty());
         assertTrue(reopened.getState().getData().getCourses().isEmpty());
-        assertTrue(reopened.getStartupWarning().orElseThrow().contains("M-14"));
+        assertTrue(reopened.getStartupWarning().orElseThrow().equals(ApplicationController.SAVED_DATA_UNREADABLE));
         assertFalse(Files.exists(stateFile));
         Path backup = dir.resolve("state.ser.bak");
         assertTrue(Files.exists(backup));

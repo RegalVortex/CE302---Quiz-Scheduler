@@ -20,6 +20,7 @@ import javafx.stage.FileChooser;
 import javafx.stage.Window;
 
 import java.io.File;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.EnumMap;
 import java.util.List;
@@ -54,6 +55,7 @@ private static final List<InputFileKind> ORDER = List.of(
     private Consumer<String> statusMessage = message -> { };
     private Runnable onDataChanged = () -> { };
     private File lastDirectory;
+    private boolean locked;
 
     public DataTab() {
         Label title = new Label("Input files");
@@ -137,8 +139,13 @@ private static final List<InputFileKind> ORDER = List.of(
     }
 
   
+    public void setLocked(boolean locked) {
+        this.locked = locked;
+        importButtons.values().forEach(button -> button.setDisable(locked));
+    }
+
     public void requestImport(InputFileKind kind) {
-        if (controller == null) {
+        if (controller == null || locked) {
             return;
         }
         FileChooser chooser = new FileChooser();
@@ -158,8 +165,18 @@ private static final List<InputFileKind> ORDER = List.of(
 
     private void importChosenFile(InputFileKind kind, Path path) {
         boolean scheduleExisted = controller.getState().getSchedule().isPresent();
-        ValidationResult result = controller.importFile(kind, path);
         String name = path.getFileName().toString();
+        ValidationResult result;
+        try {
+            result = controller.importFile(kind, path);
+        } catch (UncheckedIOException e) {
+            importErrors.remove(kind);
+            rejectedNames.remove(kind);
+            statusMessage.accept(ExamPeriodMessages.NOT_SAVED);
+            refresh();
+            onDataChanged.run();
+            return;
+        }
 
         if (result.isValid()) {
             importErrors.remove(kind);

@@ -17,6 +17,9 @@ import java.util.OptionalInt;
 import java.util.Set;
 
 public final class ApplicationController {
+    public static final String SAVED_DATA_UNREADABLE =
+            "The saved data could not be loaded. The application started empty.";
+
     private AppState state;
     private final CsvImportService importer;
     private final ValidationService validator;
@@ -55,7 +58,7 @@ public final class ApplicationController {
             }
         } catch (IOException | RuntimeException problem) {
             state = new AppState();
-            startupWarning = "M-14: Saved data could not be loaded. The application started empty.";
+            startupWarning = SAVED_DATA_UNREADABLE;
             Path file = store.getFile();
             if (Files.exists(file)) {
                 try {
@@ -70,8 +73,7 @@ public final class ApplicationController {
                         counter++;
                     }
                     Files.move(file, backup);
-                } catch (IOException backupFailure) {
-                    startupWarning += " Could not preserve the damaged file: " + backupFailure.getMessage();
+                } catch (IOException ignored) {
                 }
             }
         }
@@ -136,7 +138,7 @@ public final class ApplicationController {
                 case ATTENDANCE -> importer.readAttendance(path);
             };
         } catch (IOException | RuntimeException e) {
-            return ValidationResult.failure(List.of("M-13: Could not read " + path + ": " + e.getMessage()));
+            return ValidationResult.failure(List.of("Cannot read file \u201c" + path.getFileName() + "\u201d."));
         }
         if (!parsed.isValid()) {
             return ValidationResult.failure(parsed.getErrors().isEmpty()

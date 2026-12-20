@@ -33,6 +33,13 @@ public class ExamSchedulerApp extends Application {
 
         stage.setTitle("University Exam Scheduling System");
         stage.setScene(scene);
+        stage.setMinWidth(900);
+        stage.setMinHeight(600);
+        stage.setOnCloseRequest(event -> {
+            if (!mainController.confirmExit()) {
+                event.consume();
+            }
+        });
         stage.show();
     }
 
