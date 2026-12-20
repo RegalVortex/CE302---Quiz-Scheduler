@@ -99,3 +99,65 @@ com.quizscheduler.ui.ExamSchedulerApp
 ```
 
 The JavaFX application initializes the `ApplicationController` and loads the main window from `MainView.fxml`.
+
+## Building the Windows Installer
+
+The project can be packaged as a standalone Windows installer using `jpackage`.
+
+### Additional Requirements
+
+In addition to the regular build requirements, installer generation requires:
+
+- **JDK 23.0.2** (a full JDK installation, including `jpackage` and `jlink`).
+- **WiX Toolset 3.14.1** (required by `jpackage` to generate EXE installers).
+
+Make sure both the JDK `bin` directory and WiX Toolset 3 `bin` directory are included in the system `PATH`.
+
+### 1. Build the Application
+
+Open PowerShell in the project root directory and run:
+
+```powershell
+mvn clean package
+```
+
+### 2. Prepare the Installer Input
+
+Copy the runtime dependencies:
+
+```powershell
+mvn dependency:copy-dependencies -DoutputDirectory=target/installer-input
+```
+
+Copy the application JAR:
+
+```powershell
+Copy-Item target/se302-quiz-scheduler-1.0.0.jar target/installer-input/
+```
+
+Make sure the installer input directory contains the application JAR and all required JavaFX dependencies, including their Windows-specific JAR files.
+
+### 3. Generate the EXE Installer
+
+Run the following command in PowerShell from the project root:
+
+```powershell
+jpackage --type exe --name "University Exam Scheduling System" --app-version 1.0.0 --vendor "Izmir University of Economics" --input target\installer-input --main-jar se302-quiz-scheduler-1.0.0.jar --main-class com.quizscheduler.ui.ExamSchedulerApp --java-options '--module-path=$APPDIR --add-modules=javafx.controls,javafx.fxml,javafx.web' --dest target\installer-exe --win-menu --win-shortcut
+```
+
+### 4. Installer Output
+
+After successful packaging, the installer is generated at:
+
+```text
+target/installer-exe/University Exam Scheduling System-1.0.0.exe
+```
+
+The installer bundles the application with its required Java runtime and creates:
+
+- A Windows Start Menu entry.
+- A desktop shortcut.
+
+The generated EXE can be distributed through the GitHub Releases page.
+
+**Note:** The installer is intended for 64-bit Windows systems. The first installation may take a few minutes.
